@@ -1,0 +1,431 @@
+@import "tailwindcss";
+
+:root {
+  --bg-bright: #f3f8ff;
+  --cyan: #0284c7;
+  --violet: #0d9488;
+  --amber: #ea580c;
+  --emerald: #059669;
+  --rose: #e11d48;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: hidden;
+  touch-action: manipulation;
+}
+
+body {
+  font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--bg-bright);
+  color: #0f172a;
+  min-height: 100svh;
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(56, 189, 248, 0.2), transparent 42%),
+    radial-gradient(circle at 86% 18%, rgba(20, 184, 166, 0.16), transparent 42%),
+    radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.14), transparent 45%),
+    linear-gradient(rgba(14, 165, 233, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(14, 165, 233, 0.055) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+.font-display {
+  font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+button,
+[data-action] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+/* Bright Daylight Chamfered Panels */
+.cyber-panel {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(240, 249, 255, 0.94));
+  border: 1.5px solid rgba(14, 165, 233, 0.38);
+  box-shadow:
+    0 12px 32px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+
+.cyber-panel-violet {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(240, 253, 250, 0.95));
+  border-color: rgba(13, 148, 136, 0.42);
+  box-shadow:
+    0 12px 30px rgba(13, 148, 136, 0.09),
+    0 0 20px rgba(45, 212, 191, 0.14);
+}
+
+.cyber-panel-amber {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(255, 251, 235, 0.95));
+  border-color: rgba(245, 158, 11, 0.48);
+  box-shadow:
+    0 12px 30px rgba(180, 83, 9, 0.08),
+    0 0 20px rgba(251, 191, 36, 0.16);
+}
+
+.slant-btn {
+  transform: skewX(-10deg);
+  transition: all 0.16s ease;
+  min-height: 40px;
+  cursor: pointer;
+}
+.slant-btn > span,
+.slant-btn > div {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transform: skewX(10deg);
+}
+@media (hover: hover) {
+  .slant-btn:hover:not(:disabled) {
+    transform: skewX(-10deg) translateY(-2px);
+    filter: brightness(1.04);
+  }
+}
+.slant-btn:active:not(:disabled) {
+  transform: skewX(-10deg) translateY(0px) scale(0.98);
+}
+.slant-btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.slant-badge {
+  display: inline-block;
+  transform: skewX(-12deg);
+}
+.slant-badge > span {
+  display: inline-block;
+  transform: skewX(12deg);
+}
+
+/* Bright Daylight Episode Splash Ribbon */
+@keyframes epOverlayFade {
+  0% { opacity: 0; }
+  12% { opacity: 1; }
+  82% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes epBandSlice {
+  0% { transform: skewY(-4deg) translateX(-18%) scaleY(0.15); opacity: 0; }
+  16% { transform: skewY(-4deg) translateX(0%) scaleY(1); opacity: 1; }
+  82% { transform: skewY(-4deg) translateX(0%) scaleY(1); opacity: 1; }
+  100% { transform: skewY(-4deg) translateX(12%) scaleY(0.25); opacity: 0; }
+}
+.ep-splash-overlay {
+  animation: epOverlayFade 1.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.ep-splash-band {
+  background:
+    repeating-linear-gradient(
+      -20deg,
+      rgba(14, 165, 233, 0.06) 0px,
+      rgba(14, 165, 233, 0.06) 3px,
+      transparent 3px,
+      transparent 16px
+    ),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.97) 0%, rgba(224, 242, 254, 0.96) 50%, rgba(255, 255, 255, 0.97) 100%);
+  animation: epBandSlice 1.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* =========================================================================
+   RESPONSIVE VISUAL NOVEL STAGE (Bright Daylight + Rich Expressive Motions)
+   ========================================================================= */
+.vn-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(440px, 69svh, 590px);
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid rgba(14, 165, 233, 0.45);
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+  background-color: #e0f2fe;
+}
+
+.vn-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: background-image 0.5s ease, transform 0.7s ease;
+}
+
+.vn-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.03) 38%,
+    rgba(241, 245, 249, 0.5) 72%,
+    rgba(255, 255, 255, 0.92) 100%
+  );
+  pointer-events: none;
+}
+
+.vn-actor-wrap {
+  position: absolute;
+  bottom: 24%;
+  pointer-events: none;
+  user-select: none;
+  transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: bottom center;
+}
+.vn-actor-wrap.inactive {
+  filter: brightness(0.76) saturate(0.7) drop-shadow(0 8px 14px rgba(15, 23, 42, 0.18));
+  opacity: 0.74;
+  z-index: 10;
+}
+.vn-actor-wrap.active {
+  filter: drop-shadow(0 12px 22px rgba(15, 23, 42, 0.26));
+  z-index: 20;
+}
+
+.vn-actor-wrap.shot-full {
+  height: 69%;
+  bottom: 24%;
+}
+.vn-actor-wrap.shot-bust {
+  height: 86%;
+  bottom: 6%;
+}
+
+.vn-sprite-img {
+  height: 100%;
+  width: auto;
+  max-width: 48vw;
+  object-fit: contain;
+  object-position: bottom center;
+}
+
+/* Idle breathing & active speaking cadence */
+@keyframes vnIdleBreathe {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.012); }
+}
+.vn-idle-breathe {
+  transform-origin: bottom center;
+  animation: vnIdleBreathe 3.4s ease-in-out infinite;
+}
+
+@keyframes vnTalkCadence {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-5px) scale(1.015, 0.99); }
+}
+.vn-talk-cadence {
+  transform-origin: bottom center;
+  animation: vnTalkCadence 270ms ease-in-out infinite;
+}
+
+/* Expressive Emotion Bubble Pop (!, ?, ✨) */
+@keyframes vnEmotePop {
+  0% { opacity: 0; transform: translateY(12px) scale(0.45) rotate(-12deg); }
+  60% { opacity: 1; transform: translateY(-5px) scale(1.14) rotate(5deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+.vn-emote-pop {
+  animation: vnEmotePop 460ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+/* Enhanced Closers-style Face Close-up Cut-In with Speedlines */
+.vn-closeup-strip {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 13%;
+  height: 39%;
+  min-height: 145px;
+  max-height: 215px;
+  transform: skewY(-2.5deg);
+  overflow: hidden;
+  z-index: 25;
+  border-top: 4px solid var(--cutin-color, #0284c7);
+  border-bottom: 4px solid var(--cutin-color, #0284c7);
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(224, 242, 254, 0.85) 50%, rgba(255, 255, 255, 0.95) 100%);
+  box-shadow:
+    0 14px 36px rgba(15, 23, 42, 0.25),
+    0 0 28px var(--cutin-glow, rgba(2, 132, 199, 0.35));
+  animation: cutinSlide 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes speedlinePan {
+  0% { transform: translateX(-6%); }
+  100% { transform: translateX(6%); }
+}
+.vn-cutin-speedlines {
+  position: absolute;
+  inset: -10% -15%;
+  background: repeating-linear-gradient(
+    -15deg,
+    var(--cutin-stripe, rgba(2, 132, 199, 0.14)) 0px,
+    var(--cutin-stripe, rgba(2, 132, 199, 0.14)) 3px,
+    transparent 3px,
+    transparent 15px
+  );
+  animation: speedlinePan 0.9s linear infinite alternate;
+  pointer-events: none;
+}
+
+.vn-closeup-face {
+  position: absolute;
+  left: 50%;
+  top: -8%;
+  transform: translateX(-50%) skewY(2.5deg);
+  height: 260%;
+  width: auto;
+  filter: drop-shadow(0 0 22px var(--cutin-color, #0284c7));
+  pointer-events: none;
+  animation: vnCutinZoom 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes vnCutinZoom {
+  0% { transform: translateX(-44%) skewY(2.5deg) scale(0.9); opacity: 0.3; }
+  100% { transform: translateX(-50%) skewY(2.5deg) scale(1); opacity: 1; }
+}
+@keyframes cutinSlide {
+  0% { transform: skewY(-2.5deg) scaleY(0.18); opacity: 0; }
+  100% { transform: skewY(-2.5deg) scaleY(1); opacity: 1; }
+}
+
+@media (max-width: 639px) {
+  .vn-stage {
+    height: clamp(440px, 70svh, 535px);
+  }
+  .vn-actor-wrap.shot-full {
+    height: 58%;
+    bottom: 32%;
+  }
+  .vn-actor-wrap.shot-bust {
+    height: 74%;
+    bottom: 18%;
+  }
+}
+
+@keyframes vnEnter {
+  0% { opacity: 0; transform: translateY(20px) scale(0.95); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes vnBounce {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-16px); }
+  65% { transform: translateY(-5px); }
+  85% { transform: translateY(-9px); }
+}
+@keyframes vnShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-10px) rotate(-1.5deg); }
+  40% { transform: translateX(10px) rotate(1.5deg); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(5px); }
+}
+@keyframes vnLean {
+  0% { transform: scale(0.98) translateY(5px); }
+  100% { transform: scale(1.04) translateY(0); }
+}
+@keyframes vnNod {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(10px) rotate(1deg); }
+  70% { transform: translateY(-2px); }
+}
+@keyframes vnJump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  30% { transform: translateY(-22px) scale(1.03); }
+  60% { transform: translateY(2px) scale(0.98); }
+}
+.anim-enter { animation: vnEnter 0.32s ease-out forwards; }
+.anim-bounce { animation: vnBounce 0.56s ease-out forwards; }
+.anim-shake { animation: vnShake 0.44s ease-out forwards; }
+.anim-lean { animation: vnLean 0.35s ease-out forwards; }
+.anim-nod { animation: vnNod 0.45s ease-out forwards; }
+.anim-jump { animation: vnJump 0.52s ease-out forwards; }
+
+@keyframes locBannerIn {
+  0% { opacity: 0; transform: translateX(-40px) skewX(-10deg); }
+  15% { opacity: 1; transform: translateX(0) skewX(-10deg); }
+  85% { opacity: 1; transform: translateX(0) skewX(-10deg); }
+  100% { opacity: 0; transform: translateX(20px) skewX(-10deg); }
+}
+.loc-shift-banner {
+  animation: locBannerIn 2.2s ease forwards;
+}
+
+@keyframes vnDiamondBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}
+.vn-diamond-bounce {
+  display: inline-block;
+  animation: vnDiamondBounce 1s ease-in-out infinite;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: 0 4px 16px rgba(14, 165, 233, 0.28); }
+  50% { box-shadow: 0 6px 26px rgba(14, 165, 233, 0.52); }
+}
+.glow-cyan { animation: pulseGlow 2.2s infinite; }
+
+.scene-backdrop-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.scene-backdrop-bg {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.16;
+  filter: blur(1px);
+  pointer-events: none;
+}
+
+.scan-card {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+.scan-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(14, 165, 233, 0.15) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.6s ease;
+  pointer-events: none;
+}
+.scan-card:hover::after {
+  transform: translateX(120%);
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+@keyframes popIn {
+  0% { transform: scale(0.94); opacity: 0; }
+  70% { transform: scale(1.02); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.animate-shake { animation: shake 0.42s ease-in-out; }
+.animate-pop { animation: popIn 0.26s ease-out forwards; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #e2e8f0; }
+::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #0284c7; }
