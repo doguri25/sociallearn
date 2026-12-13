@@ -128,7 +128,10 @@ export function UamSkyArcadeGame({
         </span>
       </div>
 
-      <div className="relative rounded-xl border-2 border-sky-400 bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-50 overflow-hidden select-none">
+      <div
+        className="relative rounded-xl border-2 border-sky-400 bg-cover bg-center overflow-hidden select-none"
+        style={{ backgroundImage: "url('./assets/img/bg-future-city.webp')" }}
+      >
         {[0, 1, 2].map((lIdx) => {
           const isHere = lane === lIdx;
           const laneItems = items.filter((i) => i.lane === lIdx);
@@ -136,8 +139,8 @@ export function UamSkyArcadeGame({
             <div
               key={lIdx}
               onClick={() => selectLane(lIdx as 0 | 1 | 2)}
-              className={`relative h-20 sm:h-24 border-b last:border-b-0 border-sky-300/60 flex items-center cursor-pointer ${
-                isHere ? 'bg-white/45' : 'hover:bg-white/20'
+              className={`relative h-20 sm:h-24 border-b last:border-b-0 border-white/40 flex items-center cursor-pointer ${
+                isHere ? 'bg-white/30 backdrop-blur-[0.5px]' : 'bg-slate-900/10 hover:bg-white/20'
               }`}
             >
               {isHere && (

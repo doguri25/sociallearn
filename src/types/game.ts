@@ -99,12 +99,15 @@ export type MiniGameType =
 
 export interface QuizQuestion {
   id: string;
-  kind: 'choice' | 'ox' | 'detective';
+  kind: 'choice' | 'ox' | 'detective' | 'seat_map';
   speaker?: CharacterId;
   pose?: SpritePose;
+  sceneImg?: string;
   clues?: string[];
   prompt: string;
   options: string[];
+  optionIllustrations?: IllustrationId[];
+  seatTarget?: { car: 1 | 2; side: 'left' | 'right'; seat: number };
   correctIndex: number;
   hint: string;
   explanation: string;

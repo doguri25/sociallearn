@@ -86,9 +86,25 @@ describe('episodes visual-novel scenes and content integrity', () => {
     expect(oxFalseCount).toBeGreaterThanOrEqual(2);
   });
 
-  it('removes textbook/page references and avoids anachronistic modern tools in Joseon choice', () => {
+  it('validates visual sceneImg paths and seat_map targets', () => {
     const serialized = JSON.stringify({ EPISODES, TUTORIAL_QUESTIONS });
     expect(serialized).not.toMatch(/교과서|[0-9]+쪽|p\.[0-9]+/);
+
+    const quizScenes = EPISODES.flatMap((ep) => ep.scenes).filter((sc) => sc.kind === 'quiz');
+    const allQuizzes = quizScenes.flatMap((sc) => (sc.kind === 'quiz' ? sc.questions : []));
+
+    for (const q of allQuizzes) {
+      if (q.sceneImg) {
+        expect(q.sceneImg.startsWith('./assets/img/')).toBe(true);
+      }
+      if (q.kind === 'seat_map') {
+        expect(q.seatTarget).toBeDefined();
+        expect([1, 2]).toContain(q.seatTarget?.car);
+        expect(['left', 'right']).toContain(q.seatTarget?.side);
+        expect(q.seatTarget?.seat).toBeGreaterThanOrEqual(1);
+        expect(q.seatTarget?.seat).toBeLessThanOrEqual(4);
+      }
+    }
 
     const ep1Choice = EPISODES[0].scenes.find((sc) => sc.kind === 'story_choice');
     expect(ep1Choice?.kind).toBe('story_choice');

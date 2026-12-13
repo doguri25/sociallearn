@@ -115,8 +115,11 @@ export function CrosswalkTimingGame({
       </div>
 
       {/* Interactive Crosswalk Viewport */}
-      <div className="relative rounded-2xl border-2 border-slate-300 bg-gradient-to-b from-sky-100 to-slate-200 p-4 overflow-hidden">
-        <div className="flex items-center justify-between mb-3">
+      <div
+        className="relative rounded-2xl border-2 border-slate-300 bg-cover bg-center p-3.5 sm:p-4 overflow-hidden shadow-sm"
+        style={{ backgroundImage: "url('./assets/img/scenes/sim-crosswalk.webp')" }}
+      >
+        <div className="relative z-10 flex items-center justify-between mb-2.5">
           {/* Traffic Signal */}
           <div className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-3.5 py-1.5 shadow-md">
             <span
@@ -140,7 +143,7 @@ export function CrosswalkTimingGame({
         </div>
 
         {/* Road & Crosswalk */}
-        <div className="relative h-28 sm:h-32 rounded-xl bg-slate-600 flex items-center justify-center overflow-hidden border-y-4 border-slate-400">
+        <div className="relative h-28 sm:h-32 rounded-xl bg-slate-800/35 backdrop-blur-[0.5px] flex items-center justify-center overflow-hidden border-2 border-white/60">
           {/* Zebra Stripes */}
           <div className="grid grid-cols-6 gap-2 w-4/5 h-full py-2">
             {[0, 1, 2, 3, 4, 5].map((stripe) => (

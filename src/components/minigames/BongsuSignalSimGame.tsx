@@ -144,8 +144,12 @@ export function BongsuSignalSimGame({
           />
         </div>
 
-        <div className="relative h-36 sm:h-44 rounded-2xl border-2 border-slate-400 bg-gradient-to-b from-slate-300 to-amber-100 overflow-hidden">
-          <div className="absolute inset-x-0 bottom-0 h-10 bg-amber-800/35 border-t-2 border-amber-700/40" />
+        <div
+          className="relative h-36 sm:h-44 rounded-2xl border-2 border-slate-400 bg-cover bg-center overflow-hidden"
+          style={{ backgroundImage: "url('./assets/img/bg-joseon.webp')" }}
+        >
+          <div className="absolute inset-0 bg-slate-900/25 pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-10 bg-amber-900/45 border-t-2 border-amber-700/40" />
 
           <div
             className={`absolute left-[12%] z-20 transition-all duration-150 ${
@@ -225,30 +229,44 @@ export function BongsuSignalSimGame({
         </p>
       </div>
 
-      {/* 5 Clickable Bongsu Burners */}
-      <div className="grid grid-cols-5 gap-2 rounded-2xl border-2 border-slate-300 bg-gradient-to-b from-sky-100 to-emerald-100 p-4">
-        {litBurners.map((lit, idx) => (
-          <button
-            key={idx}
-            type="button"
-            disabled={isLocked || round === 2}
-            onClick={() => toggleBurner(idx)}
-            className={`h-20 sm:h-24 rounded-xl border-2 flex flex-col items-center justify-center transition ${
-              round === 2
-                ? 'border-slate-300 bg-slate-200/70 opacity-60 cursor-not-allowed'
-                : lit
-                ? 'border-orange-500 bg-orange-100 shadow-md scale-105 cursor-pointer'
-                : 'border-slate-300 bg-white/85 hover:border-amber-400 cursor-pointer'
-            }`}
-          >
-            <span className="text-2xl sm:text-3xl">
-              {round === 2 ? '🌧️' : lit ? (round === 0 ? '💨' : '🔥') : '🪨'}
-            </span>
-            <span className="text-[11px] font-black text-slate-700 mt-1">
-              {idx + 1}번 화덕
-            </span>
-          </button>
-        ))}
+      {/* 5 Clickable Bongsu Burners on Nano Banana Hilltop Scene */}
+      <div
+        className="relative rounded-2xl border-2 border-slate-300 bg-cover bg-center p-3.5 sm:p-4 overflow-hidden shadow-sm"
+        style={{ backgroundImage: "url('./assets/img/scenes/sim-bongsu-hill.webp')" }}
+      >
+        <div
+          className={`absolute inset-0 pointer-events-none transition-colors duration-500 ${
+            round === 1
+              ? 'bg-indigo-950/60'
+              : round === 2
+              ? 'bg-slate-800/65'
+              : 'bg-sky-900/10'
+          }`}
+        />
+        <div className="relative z-10 grid grid-cols-5 gap-2 pt-8 sm:pt-12">
+          {litBurners.map((lit, idx) => (
+            <button
+              key={idx}
+              type="button"
+              disabled={isLocked || round === 2}
+              onClick={() => toggleBurner(idx)}
+              className={`h-20 sm:h-24 rounded-xl border-2 flex flex-col items-center justify-center transition backdrop-blur-[1px] ${
+                round === 2
+                  ? 'border-slate-300/70 bg-slate-200/70 opacity-75 cursor-not-allowed'
+                  : lit
+                  ? 'border-orange-500 bg-orange-100/95 shadow-lg scale-105 cursor-pointer'
+                  : 'border-white/80 bg-white/80 hover:border-amber-400 cursor-pointer'
+              }`}
+            >
+              <span className="text-2xl sm:text-3xl">
+                {round === 2 ? '🌧️' : lit ? (round === 0 ? '💨' : '🔥') : '🪨'}
+              </span>
+              <span className="text-[11px] font-black text-slate-800 mt-1">
+                {idx + 1}번 화덕
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Transmit Action Buttons */}

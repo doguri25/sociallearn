@@ -159,11 +159,14 @@ export function RiverRailArcadeGame({
       </div>
 
       <div
-        className={`relative rounded-xl border-2 overflow-hidden select-none ${
-          isPhase1
-            ? 'border-sky-400 bg-gradient-to-b from-sky-100 via-cyan-100 to-sky-200'
-            : 'border-indigo-400 bg-gradient-to-b from-slate-100 via-sky-50 to-slate-200'
+        className={`relative rounded-xl border-2 overflow-hidden select-none bg-cover bg-center ${
+          isPhase1 ? 'border-sky-400' : 'border-indigo-400'
         }`}
+        style={{
+          backgroundImage: `url('${
+            isPhase1 ? './assets/img/scenes/arcade-river.webp' : './assets/img/scenes/arcade-ktx-rail.webp'
+          }')`,
+        }}
       >
         {[0, 1, 2].map((laneIdx) => {
           const isPlayerHere = playerLane === laneIdx;
@@ -173,8 +176,8 @@ export function RiverRailArcadeGame({
               key={laneIdx}
               onClick={() => moveLane(laneIdx as 0 | 1 | 2)}
               className={`relative h-20 sm:h-24 border-b last:border-b-0 flex items-center cursor-pointer transition-colors ${
-                isPhase1 ? 'border-sky-300/60' : 'border-slate-300/80'
-              } ${isPlayerHere ? 'bg-white/45' : 'hover:bg-white/25'}`}
+                isPhase1 ? 'border-white/40' : 'border-white/45'
+              } ${isPlayerHere ? 'bg-white/30 backdrop-blur-[0.5px]' : 'bg-slate-900/10 hover:bg-white/20'}`}
             >
               <div
                 className={`absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed ${

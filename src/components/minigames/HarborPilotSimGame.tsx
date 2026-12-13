@@ -160,7 +160,11 @@ export function HarborPilotSimGame({
           </div>
         </div>
 
-        <div className="grid grid-cols-5 gap-2 rounded-2xl border-2 border-sky-300 bg-gradient-to-br from-sky-200 via-cyan-100 to-indigo-100 p-3 sm:p-4">
+        <div
+          className="relative grid grid-cols-5 gap-2 rounded-2xl border-2 border-sky-400 bg-cover bg-center p-3 sm:p-4 shadow-md overflow-hidden"
+          style={{ backgroundImage: "url('./assets/img/scenes/sim-harbor-map.webp')" }}
+        >
+          <div className="absolute inset-0 bg-sky-900/15 pointer-events-none" />
           {[0, 1, 2].map((r) =>
             [0, 1, 2, 3, 4].map((c) => {
               const key = `${r}-${c}`;
@@ -176,36 +180,36 @@ export function HarborPilotSimGame({
                   type="button"
                   disabled={!isAdj || isLocked}
                   onClick={() => handleTapCell(r, c)}
-                  className={`h-16 sm:h-20 rounded-xl border-2 flex flex-col items-center justify-center text-2xl sm:text-3xl transition ${
+                  className={`relative z-10 h-16 sm:h-20 rounded-xl border-2 flex flex-col items-center justify-center text-2xl sm:text-3xl transition backdrop-blur-[1px] ${
                     isShip
-                      ? 'border-sky-600 bg-white shadow-md scale-105'
+                      ? 'border-sky-600 bg-white/95 shadow-lg scale-105'
                       : isRock && isAdj
-                      ? 'border-rose-300 bg-rose-100/80 hover:bg-rose-200 cursor-pointer'
+                      ? 'border-rose-400 bg-rose-100/85 hover:bg-rose-200 cursor-pointer'
                       : isRock
-                      ? 'border-slate-300 bg-slate-200/70'
+                      ? 'border-slate-300/80 bg-slate-200/70'
                       : isGoal && isAdj
-                      ? 'border-amber-400 bg-amber-100 ring-2 ring-amber-400 animate-pulse cursor-pointer'
+                      ? 'border-amber-400 bg-amber-100/95 ring-2 ring-amber-400 animate-pulse cursor-pointer'
                       : isGoal
-                      ? 'border-amber-300 bg-amber-50'
+                      ? 'border-amber-300 bg-amber-50/90'
                       : isAdj
-                      ? 'border-sky-500 bg-white/90 ring-2 ring-sky-300 cursor-pointer hover:bg-sky-50'
+                      ? 'border-sky-400 bg-white/85 ring-2 ring-sky-300 cursor-pointer hover:bg-white'
                       : isVisited
-                      ? 'border-emerald-300 bg-emerald-100/70'
-                      : 'border-sky-200/80 bg-sky-50/55'
+                      ? 'border-emerald-400 bg-emerald-100/75'
+                      : 'border-white/50 bg-sky-900/15'
                   }`}
                 >
                   {isShip ? (
-                    '🚢'
+                    <SocialIllustration id="ship_pilot" className="w-12 h-12 sm:w-14 sm:h-14" />
                   ) : isGoal ? (
-                    '🗼'
+                    <SocialIllustration id="harbor" className="w-12 h-12 sm:w-14 sm:h-14" />
                   ) : isRock ? (
                     '🪨'
                   ) : isAdj ? (
-                    <span className="text-xs font-black text-sky-700">이동 ▶</span>
+                    <span className="text-xs font-black text-sky-800">이동 ▶</span>
                   ) : isVisited ? (
-                    <span className="text-xs font-black text-emerald-700">✓</span>
+                    <span className="text-xs font-black text-emerald-800">✓</span>
                   ) : (
-                    <span className="text-sm text-sky-300">〰️</span>
+                    <span className="text-sm text-white/70">〰️</span>
                   )}
                 </button>
               );
