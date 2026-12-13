@@ -59,6 +59,13 @@ export interface VnActorSlot {
   pose?: SpritePose;
 }
 
+export interface VnFeaturedTool {
+  illustration: IllustrationId;
+  title: string;
+  subtitle: string;
+  personTag?: string;
+}
+
 export interface VnLine {
   bg: BackgroundId;
   speaker: CharacterId;
@@ -66,105 +73,29 @@ export interface VnLine {
   shot?: VnShot;
   anim?: VnAnim;
   stage?: VnActorSlot[];
+  featuredTool?: VnFeaturedTool;
   text: string;
 }
 
-export interface StudentProfile {
-  grade: string;
-  classNum: string;
-  number: string;
-  name: string;
-}
-
-export interface DeliveryVehicleOption {
+export interface StoryChoiceOption {
   id: string;
   label: string;
-  illustration: IllustrationId;
-  powerLabel: string;
+  illustration?: IllustrationId;
+  isCorrect: boolean;
+  reactionSpeaker: CharacterId;
+  reactionPose: SpritePose;
+  reactionText: string;
 }
 
-export interface DeliveryTask {
-  id: string;
-  eraTag: string;
-  routeLabel: string;
-  scenario: string;
-  travelTimeLabel: string;
-  timeGaugePct: number;
-  correctVehicleId: string;
-  hint: string;
-  explanation: string;
-  domain: DomainKey;
-}
-
-export type CityZoneId = 'sky' | 'sea' | 'land' | 'eco';
-
-export interface CitySlotItem {
-  id: string;
-  label: string;
-  illustration: IllustrationId;
-  roleTag: string;
-  description: string;
-  targetZone: CityZoneId;
-  hint: string;
-  explanation: string;
-  domain: DomainKey;
-}
-
-export interface FutureSafetyOption {
-  id: string;
-  label: string;
-  illustration: IllustrationId;
-  categoryTag: string;
-}
-
-export interface FutureSafetyTask {
-  id: string;
-  badgeLabel: string;
-  situation: string;
-  correctOptionId: string;
-  hint: string;
-  explanation: string;
-  domain: DomainKey;
-}
-
-export interface CommToolOption {
-  id: string;
-  label: string;
-  illustration: IllustrationId;
-  eraTag: string;
-}
-
-export interface CommRelayTask {
-  id: string;
-  weatherIcon: string;
-  weatherLabel: string;
-  eraLabel: string;
-  situation: string;
-  correctToolId: string;
-  hint: string;
-  explanation: string;
-  domain: DomainKey;
-}
-
-export interface EtiquetteCase {
-  id: string;
-  illustration: IllustrationId;
-  placeTag: string;
-  situation: string;
-  isGood: boolean;
-  hint: string;
-  explanation: string;
-  domain: DomainKey;
-}
-
-export interface OrderStep {
-  id: string;
-  label: string;
-  illustration: IllustrationId;
-  eraTag: string;
-  detail: string;
-  orderIndex: number;
-}
+export type MiniGameType =
+  | 'tool_repair'
+  | 'river_rail_arcade'
+  | 'harbor_pilot_sim'
+  | 'crosswalk_timing'
+  | 'uam_sky_arcade'
+  | 'bongsu_signal_sim'
+  | 'phone_evolution_repair'
+  | 'digital_shield_arcade';
 
 export interface QuizQuestion {
   id: string;
@@ -181,18 +112,61 @@ export interface QuizQuestion {
   vaultDigit?: string;
 }
 
-export type EpisodeMissionKind =
-  | 'delivery'
-  | 'city'
-  | 'future_safety'
-  | 'comm_relay'
-  | 'etiquette_and_vault';
+export type EpisodeScene =
+  | {
+      id: string;
+      kind: 'vn';
+      phaseLabel: string;
+      isClearScene?: boolean;
+      lines: VnLine[];
+    }
+  | {
+      id: string;
+      kind: 'story_choice';
+      phaseLabel: string;
+      bg: BackgroundId;
+      speaker: CharacterId;
+      pose: SpritePose;
+      stage: VnActorSlot[];
+      featuredTool?: VnFeaturedTool;
+      prompt: string;
+      domain: DomainKey;
+      hint: string;
+      options: StoryChoiceOption[];
+    }
+  | {
+      id: string;
+      kind: 'minigame';
+      phaseLabel: string;
+      bg: BackgroundId;
+      gameType: MiniGameType;
+      configId: string;
+      title: string;
+      subtitle: string;
+      domain: DomainKey;
+    }
+  | {
+      id: string;
+      kind: 'quiz';
+      phaseLabel: string;
+      bg: BackgroundId;
+      isVault?: boolean;
+      questions: QuizQuestion[];
+    };
+
+export interface StudentProfile {
+  grade: string;
+  classNum: string;
+  number: string;
+  name: string;
+}
 
 export interface EpisodeConfig {
   id: string;
   number: number;
   code: string;
   gearName: string;
+  pacingTag: string;
   category: string;
   title: string;
   subtitle: string;
@@ -201,36 +175,7 @@ export interface EpisodeConfig {
   mainBg: BackgroundId;
   hearts: number;
   badgeTitle: string;
-  missionKind: EpisodeMissionKind;
-  missionTitle: string;
-  missionSubtitle: string;
-  briefing: VnLine[];
-  deliveryMission?: {
-    vehicles: DeliveryVehicleOption[];
-    tasks: DeliveryTask[];
-  };
-  cityMission?: {
-    items: CitySlotItem[];
-  };
-  futureSafetyMission?: {
-    options: FutureSafetyOption[];
-    tasks: FutureSafetyTask[];
-  };
-  commRelayMission?: {
-    tools: CommToolOption[];
-    tasks: CommRelayTask[];
-  };
-  orderTask?: {
-    title: string;
-    instruction: string;
-    hint: string;
-    explanation: string;
-    domain: DomainKey;
-    steps: OrderStep[];
-  };
-  etiquetteCases?: EtiquetteCase[];
-  quizzes: QuizQuestion[];
-  clearDialogue: VnLine[];
+  scenes: EpisodeScene[];
 }
 
 export interface DomainStat {

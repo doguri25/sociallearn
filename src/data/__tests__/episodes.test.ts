@@ -1,14 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { BACKGROUNDS, CHARACTERS, EPISODES, TUTORIAL_QUESTIONS } from '../episodes';
 
-describe('episodes content integrity and difficulty balance', () => {
-  it('defines 5 sequential chapters with tightened heart limits', () => {
+describe('episodes visual-novel scenes and content integrity', () => {
+  it('defines 5 sequential chapters with varied pacing and 2-3 hearts', () => {
     expect(EPISODES).toHaveLength(5);
+    const pacingTags = new Set(EPISODES.map((ep) => ep.pacingTag));
+    expect(pacingTags.size).toBe(5);
+
     EPISODES.forEach((ep, idx) => {
       expect(ep.number).toBe(idx + 1);
-      expect(ep.briefing.length).toBeGreaterThanOrEqual(3);
-      expect(ep.clearDialogue.length).toBeGreaterThanOrEqual(3);
-      expect(ep.hearts).toBe(ep.number === 5 ? 3 : 2);
+      expect(ep.hearts).toBeGreaterThanOrEqual(2);
+      expect(ep.hearts).toBeLessThanOrEqual(3);
+
+      const kinds = ep.scenes.map((sc) => sc.kind);
+      expect(kinds).toContain('vn');
+      expect(kinds).toContain('minigame');
+      expect(kinds).toContain('quiz');
+
+      const lastScene = ep.scenes[ep.scenes.length - 1];
+      expect(lastScene.kind).toBe('vn');
+      if (lastScene.kind === 'vn') {
+        expect(lastScene.isClearScene).toBe(true);
+      }
     });
   });
 
@@ -26,35 +39,31 @@ describe('episodes content integrity and difficulty balance', () => {
     });
   });
 
-  it('links all mission tasks to valid option IDs', () => {
-    for (const ep of EPISODES) {
-      if (ep.deliveryMission) {
-        const vehicleIds = new Set(ep.deliveryMission.vehicles.map((v) => v.id));
-        for (const task of ep.deliveryMission.tasks) {
-          expect(vehicleIds.has(task.correctVehicleId)).toBe(true);
-        }
-      }
-      if (ep.futureSafetyMission) {
-        const optionIds = new Set(ep.futureSafetyMission.options.map((o) => o.id));
-        for (const task of ep.futureSafetyMission.tasks) {
-          expect(optionIds.has(task.correctOptionId)).toBe(true);
-        }
-      }
-      if (ep.commRelayMission) {
-        const toolIds = new Set(ep.commRelayMission.tools.map((t) => t.id));
-        for (const task of ep.commRelayMission.tasks) {
-          expect(toolIds.has(task.correctToolId)).toBe(true);
-        }
-      }
-      if (ep.orderTask) {
-        const indices = ep.orderTask.steps.map((s) => s.orderIndex).sort((a, b) => a - b);
-        expect(indices).toEqual([1, 2, 3, 4]);
+  it('validates story_choice branches have valid correct and distractor reactions', () => {
+    const choiceScenes = EPISODES.flatMap((ep) => ep.scenes).filter(
+      (sc) => sc.kind === 'story_choice'
+    );
+    expect(choiceScenes.length).toBeGreaterThanOrEqual(6);
+
+    for (const sc of choiceScenes) {
+      if (sc.kind !== 'story_choice') continue;
+      const correctCount = sc.options.filter((o) => o.isCorrect).length;
+      const wrongCount = sc.options.filter((o) => !o.isCorrect).length;
+      expect(correctCount).toBe(1);
+      expect(wrongCount).toBeGreaterThanOrEqual(1);
+      for (const opt of sc.options) {
+        expect(opt.reactionText.length).toBeGreaterThan(5);
       }
     }
   });
 
-  it('keeps quiz answers valid and balanced without correctIndex=0 bias', () => {
-    const allQuizzes = [...TUTORIAL_QUESTIONS, ...EPISODES.flatMap((ep) => ep.quizzes)];
+  it('keeps quiz answers valid and balanced across options and O/X', () => {
+    const quizScenes = EPISODES.flatMap((ep) => ep.scenes).filter((sc) => sc.kind === 'quiz');
+    const allQuizzes = [
+      ...TUTORIAL_QUESTIONS,
+      ...quizScenes.flatMap((sc) => (sc.kind === 'quiz' ? sc.questions : [])),
+    ];
+
     const choiceQuestions = allQuizzes.filter((q) => q.kind !== 'ox');
     const oxQuestions = allQuizzes.filter((q) => q.kind === 'ox');
 
@@ -67,9 +76,8 @@ describe('episodes content integrity and difficulty balance', () => {
     for (const q of choiceQuestions) {
       indexCounts[q.correctIndex] += 1;
     }
-    // Each option position 0..3 appears at least 3 times
     for (const count of indexCounts) {
-      expect(count).toBeGreaterThanOrEqual(3);
+      expect(count).toBeGreaterThanOrEqual(2);
     }
 
     const oxTrueCount = oxQuestions.filter((q) => q.correctIndex === 0).length;

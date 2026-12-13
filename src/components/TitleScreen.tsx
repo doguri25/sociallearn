@@ -41,7 +41,7 @@ export function TitleScreen({
                 <span>초등 3학년 2학기 사회 2단원</span>
               </span>
               <span className="slant-badge bg-teal-100 border border-teal-300 px-3 py-1 text-[11px] sm:text-xs font-bold text-teal-800">
-                <span>5부작 연결 스토리 × 대형 삽화 미션</span>
+                <span>비주얼 노벨 5부작 × 7종 터치 미니게임</span>
               </span>
             </div>
 
@@ -129,7 +129,7 @@ export function TitleScreen({
           <div className="rounded-lg bg-white/90 border border-amber-200 p-2.5 flex items-start gap-2">
             <ShieldAlert className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
             <div>
-              <strong className="text-slate-800 block">오답 가중 감점</strong>
+              <strong className="text-slate-800 block">미니게임 · 오답 감점</strong>
               <span className="text-slate-500">-70점 (-110, -150) & 콤보 0</span>
             </div>
           </div>
@@ -229,6 +229,11 @@ export function TitleScreen({
                 <div className="p-3.5 sm:p-4 pb-2">
                   <div className={`text-[11px] sm:text-xs font-black tracking-wider ${textCls} mb-1`}>
                     {ep.code} · ⚙️ {ep.gearName}
+                  </div>
+                  <div className="mb-1">
+                    <span className="inline-block rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                      {ep.pacingTag}
+                    </span>
                   </div>
                   <h3 className={`text-sm sm:text-base font-black ${unlocked ? 'text-slate-900' : 'text-slate-400'} mb-1`}>
                     {ep.title}

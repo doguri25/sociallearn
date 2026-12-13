@@ -28,12 +28,15 @@ export function QuizMission({
       {unlockedDigits && (
         <div className="rounded-xl border-2 border-amber-300 bg-amber-50/90 p-3.5 sm:p-4">
           <div className="flex items-center justify-between text-xs font-black text-amber-900 mb-2">
-            <span>🔐 황금 타임캡슐 8자리 비밀번호 해금 현황</span>
+            <span>🔐 황금 타임캡슐 {totalCount}자리 비밀번호 해금 현황</span>
             <span>
               {unlockedDigits.length} / {totalCount} 자리 완료
             </span>
           </div>
-          <div className="grid grid-cols-8 gap-1.5 sm:gap-2">
+          <div
+            className="grid gap-1.5 sm:gap-2"
+            style={{ gridTemplateColumns: `repeat(${totalCount}, minmax(0, 1fr))` }}
+          >
             {Array.from({ length: totalCount }).map((_, idx) => {
               const digit = unlockedDigits[idx];
               return (

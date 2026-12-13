@@ -100,7 +100,7 @@ export function EpisodesModal({
                   </div>
                   <div className="text-xs text-slate-500 mt-0.5">
                     {unlocked
-                      ? `📍 ${BACKGROUNDS[ep.mainBg].name} · ⚙️ ${ep.gearName}`
+                      ? `📍 ${BACKGROUNDS[ep.mainBg].name} · ⚙️ ${ep.gearName} · ${ep.pacingTag}`
                       : `🔒 제${i}장 클리어 후 열림`}
                   </div>
                 </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BACKGROUNDS, CHARACTERS, getCharSprite } from '../data/episodes';
 import type { BackgroundId, SpritePose, VnLine } from '../types/game';
 import { playClick, playCutin, playLocationShift, playTypeBlip } from '../utils/sound';
+import { SocialIllustration } from './illustrations/SocialIllustrations';
 
 interface VnStageProps {
   lines: VnLine[];
@@ -182,6 +183,31 @@ export function VnStage({
           <span className="inline-block" style={{ transform: 'skewX(10deg)' }}>
             LOCATION MOVE ▶ {bgInfo.name}
           </span>
+        </div>
+      )}
+
+      {line.featuredTool && (
+        <div
+          key={`tool-${stepIdx}-${line.featuredTool.illustration}`}
+          className="animate-pop pointer-events-none absolute right-2.5 top-2.5 sm:right-4 sm:top-3.5 z-30 flex items-center gap-2.5 rounded-xl border-2 border-amber-300/90 bg-white/94 px-3 py-2 shadow-xl backdrop-blur-xs max-w-[235px] sm:max-w-[290px]"
+        >
+          <SocialIllustration
+            id={line.featuredTool.illustration}
+            className="w-12 h-12 sm:w-16 sm:h-16"
+          />
+          <div className="min-w-0 text-left">
+            {line.featuredTool.personTag && (
+              <span className="inline-block rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-black text-amber-800 mb-0.5">
+                {line.featuredTool.personTag}
+              </span>
+            )}
+            <div className="text-xs sm:text-sm font-black text-slate-900 truncate">
+              {line.featuredTool.title}
+            </div>
+            <div className="text-[10px] sm:text-xs font-medium text-slate-600 leading-tight line-clamp-2">
+              {line.featuredTool.subtitle}
+            </div>
+          </div>
         </div>
       )}
 

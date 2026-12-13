@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Flame,
@@ -6,17 +6,11 @@ import {
   Lightbulb,
   RotateCcw,
   ShieldAlert,
+  Sparkles,
   Timer,
 } from 'lucide-react';
 import { BACKGROUNDS, CHARACTERS } from '../data/episodes';
-import type {
-  CitySlotItem,
-  CityZoneId,
-  DomainKey,
-  EpisodeConfig,
-  OrderStep,
-  StageResult,
-} from '../types/game';
+import type { DomainKey, EpisodeConfig, StageResult, StoryChoiceOption } from '../types/game';
 import {
   COOLDOWN_MS,
   calculateCorrectPoints,
@@ -35,15 +29,15 @@ import {
 } from '../utils/sound';
 import { fireConfetti } from '../utils/confetti';
 import { VnStage } from './VnStage';
-import { TimeTravelDeliveryMission } from './missions/TimeTravelDeliveryMission';
-import { TrafficCityBuilderMission } from './missions/TrafficCityBuilderMission';
-import { FutureSafetyMission } from './missions/FutureSafetyMission';
-import { CommRelayMission } from './missions/CommRelayMission';
-import { DigitalEtiquetteMission } from './missions/DigitalEtiquetteMission';
-import { OrderMission } from './missions/OrderMission';
+import { StoryChoiceStage } from './StoryChoiceStage';
 import { QuizMission } from './missions/QuizMission';
-
-type EpScreen = 'BRIEFING' | 'MISSION' | 'QUIZ' | 'CLEAR';
+import { ToolRepairGame } from './minigames/ToolRepairGame';
+import { RiverRailArcadeGame } from './minigames/RiverRailArcadeGame';
+import { HarborPilotSimGame } from './minigames/HarborPilotSimGame';
+import { CrosswalkTimingGame } from './minigames/CrosswalkTimingGame';
+import { UamSkyArcadeGame } from './minigames/UamSkyArcadeGame';
+import { BongsuSignalSimGame } from './minigames/BongsuSignalSimGame';
+import { DigitalShieldArcadeGame } from './minigames/DigitalShieldArcadeGame';
 
 interface EpisodeRunnerProps {
   episode: EpisodeConfig;
@@ -62,13 +56,6 @@ interface FeedbackState {
   detail: string;
 }
 
-const EMPTY_CITY_ZONES = (): Record<CityZoneId, CitySlotItem[]> => ({
-  sky: [],
-  sea: [],
-  land: [],
-  eco: [],
-});
-
 export function EpisodeRunner({
   episode,
   hasNextEpisode,
@@ -79,9 +66,8 @@ export function EpisodeRunner({
   onGoHome,
   onLiveComboChange,
 }: EpisodeRunnerProps) {
-  const [screen, setScreen] = useState<EpScreen>('BRIEFING');
-  const [dialogueStep, setDialogueStep] = useState(0);
-  const [clearStep, setClearStep] = useState(0);
+  const [sceneIdx, setSceneIdx] = useState(0);
+  const [vnStep, setVnStep] = useState(0);
   const [locationJustChanged, setLocationJustChanged] = useState(false);
 
   const [hearts, setHearts] = useState(episode.hearts);
@@ -94,12 +80,9 @@ export function EpisodeRunner({
   const [maxCombo, setMaxCombo] = useState(0);
   const [domainStats, setDomainStats] = useState(createEmptyDomainStats);
 
-  const [missionIdx, setMissionIdx] = useState(0);
-  const [placedByZone, setPlacedByZone] = useState<Record<CityZoneId, CitySlotItem[]>>(EMPTY_CITY_ZONES);
-  const [orderPlacedIds, setOrderPlacedIds] = useState<string[]>([]);
-  const [orderPhase, setOrderPhase] = useState(false);
   const [quizIdx, setQuizIdx] = useState(0);
   const [unlockedDigits, setUnlockedDigits] = useState<string[]>([]);
+  const [minigameSummary, setMinigameSummary] = useState<string | null>(null);
 
   const [wrongStreakOnCurrent, setWrongStreakOnCurrent] = useState(0);
   const [cooldownMs, setCooldownMs] = useState(0);
@@ -112,10 +95,37 @@ export function EpisodeRunner({
   const cooldownRef = useRef<number | null>(null);
   const wasCooldownRef = useRef(false);
 
+  // Refs for stable minigame callbacks so arcade intervals never restart on score/heart updates
+  const latestRef = useRef({
+    score,
+    penaltyPoints,
+    correctCount,
+    wrongCount,
+    combo,
+    maxCombo,
+    hearts,
+    domainStats,
+    wrongStreakOnCurrent,
+    retries,
+    failedOut,
+  });
+  latestRef.current = {
+    score,
+    penaltyPoints,
+    correctCount,
+    wrongCount,
+    combo,
+    maxCombo,
+    hearts,
+    domainStats,
+    wrongStreakOnCurrent,
+    retries,
+    failedOut,
+  };
+
   useEffect(() => {
-    setScreen('BRIEFING');
-    setDialogueStep(0);
-    setClearStep(0);
+    setSceneIdx(0);
+    setVnStep(0);
     setLocationJustChanged(false);
     setHearts(episode.hearts);
     setScore(0);
@@ -126,12 +136,9 @@ export function EpisodeRunner({
     setCombo(0);
     setMaxCombo(0);
     setDomainStats(createEmptyDomainStats());
-    setMissionIdx(0);
-    setPlacedByZone(EMPTY_CITY_ZONES());
-    setOrderPlacedIds([]);
-    setOrderPhase(false);
     setQuizIdx(0);
     setUnlockedDigits([]);
+    setMinigameSummary(null);
     setWrongStreakOnCurrent(0);
     setCooldownMs(0);
     setFeedback(null);
@@ -171,105 +178,72 @@ export function EpisodeRunner({
     }
   }, [cooldownMs, failedOut]);
 
-  const isLocked = cooldownMs > 0 || showCorrectNext || failedOut;
-  const bgInfo = BACKGROUNDS[episode.mainBg];
+  const curScene = episode.scenes[sceneIdx] ?? episode.scenes[0];
 
-  const startMission = () => {
-    setFeedback(null);
-    setShowCorrectNext(false);
-    setWrongStreakOnCurrent(0);
-    setScreen('MISSION');
-  };
+  const recordCorrect = useCallback(
+    (
+      domain: DomainKey,
+      title: string,
+      detail: string,
+      options?: { autoAdvance?: boolean; digit?: string; customPoints?: number }
+    ) => {
+      const s = latestRef.current;
+      const nextCombo = s.combo + 1;
+      const nextMaxCombo = Math.max(s.maxCombo, nextCombo);
+      const earned =
+        options?.customPoints ?? calculateCorrectPoints(nextCombo, s.wrongStreakOnCurrent === 0);
+      const nextScore = s.score + earned;
+      const nextCorrect = s.correctCount + 1;
+      const nextDomainStats = {
+        ...s.domainStats,
+        [domain]: {
+          correct: s.domainStats[domain].correct + 1,
+          wrong: s.domainStats[domain].wrong,
+        },
+      };
 
-  const completeEpisode = (
-    finalScore: number,
-    finalPenalty: number,
-    finalCorrect: number,
-    finalWrong: number,
-    finalMaxCombo: number,
-    finalHearts: number,
-    finalDomainStats: typeof domainStats
-  ) => {
-    playStageClear();
-    fireConfetti();
-    const res: StageResult = {
-      completed: true,
-      score: Math.max(0, finalScore),
-      penaltyPoints: finalPenalty,
-      correctCount: finalCorrect,
-      wrongCount: finalWrong,
-      retries,
-      maxCombo: finalMaxCombo,
-      stars: calculateStars(finalHearts, finalWrong),
-      domainStats: finalDomainStats,
-      completedAt: new Date().toISOString(),
-    };
-    setCompletedResult(res);
-    onEpisodeComplete(res);
-    setClearStep(0);
-    setLocationJustChanged(false);
-    setScreen('CLEAR');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+      if (options?.digit) {
+        playVaultDigit();
+        setUnlockedDigits((prev) => [...prev, options.digit!]);
+      } else {
+        playCorrect(nextCombo);
+      }
 
-  const handleCorrect = (
-    domain: DomainKey,
-    explanation: string,
-    autoAdvance: boolean,
-    digitToUnlock?: string
-  ) => {
-    const nextCombo = combo + 1;
-    const nextMaxCombo = Math.max(maxCombo, nextCombo);
-    const earned = calculateCorrectPoints(nextCombo, wrongStreakOnCurrent === 0);
-    const nextScore = score + earned;
-    const nextCorrect = correctCount + 1;
-    const nextDomainStats = {
-      ...domainStats,
-      [domain]: {
-        correct: domainStats[domain].correct + 1,
-        wrong: domainStats[domain].wrong,
-      },
-    };
+      setCombo(nextCombo);
+      setMaxCombo(nextMaxCombo);
+      setScore(nextScore);
+      setCorrectCount(nextCorrect);
+      setDomainStats(nextDomainStats);
+      setWrongStreakOnCurrent(0);
 
-    if (digitToUnlock) {
-      playVaultDigit();
-    } else {
-      playCorrect(nextCombo);
-    }
-    setCombo(nextCombo);
-    setMaxCombo(nextMaxCombo);
-    setScore(nextScore);
-    setCorrectCount(nextCorrect);
-    setDomainStats(nextDomainStats);
-    setWrongStreakOnCurrent(0);
+      setFeedback({
+        type: 'correct',
+        title: `${title} +${earned}점${nextCombo >= 2 ? ` (${nextCombo}연속 콤보!)` : ''}`,
+        detail,
+      });
 
-    if (digitToUnlock) {
-      setUnlockedDigits((prev) => [...prev, digitToUnlock]);
-    }
+      if (options?.autoAdvance === false) {
+        setShowCorrectNext(true);
+      }
+    },
+    []
+  );
 
-    setFeedback({
-      type: 'correct',
-      title: `정답! +${earned}점${nextCombo >= 2 ? ` (${nextCombo}연속 콤보!)` : ''}`,
-      detail: explanation,
-    });
+  const recordMistake = useCallback((domain: DomainKey, hint: string, useCooldown = true) => {
+    const s = latestRef.current;
+    if (s.failedOut) return;
 
-    if (!autoAdvance) {
-      setShowCorrectNext(true);
-    }
-  };
-
-  const handleWrong = (domain: DomainKey, hint: string) => {
-    const nextStreak = wrongStreakOnCurrent + 1;
+    const nextStreak = useCooldown ? s.wrongStreakOnCurrent + 1 : 1;
     const penalty = calculateWrongPenalty(nextStreak);
-    const nextScore = Math.max(0, score - penalty);
-    const nextPenalty = penaltyPoints + penalty;
-    const nextWrong = wrongCount + 1;
-    const nextHearts = Math.max(0, hearts - 1);
+    const nextScore = Math.max(0, s.score - penalty);
+    const nextPenalty = s.penaltyPoints + penalty;
+    const nextWrong = s.wrongCount + 1;
+    const nextHearts = Math.max(0, s.hearts - 1);
     const nextDomainStats = {
-      ...domainStats,
+      ...s.domainStats,
       [domain]: {
-        correct: domainStats[domain].correct,
-        wrong: domainStats[domain].wrong + 1,
+        correct: s.domainStats[domain].correct,
+        wrong: s.domainStats[domain].wrong + 1,
       },
     };
 
@@ -278,7 +252,8 @@ export function EpisodeRunner({
     } else {
       playWrong();
     }
-    setWrongStreakOnCurrent(nextStreak);
+
+    setWrongStreakOnCurrent(useCooldown ? nextStreak : 0);
     setCombo(0);
     setScore(nextScore);
     setPenaltyPoints(nextPenalty);
@@ -298,16 +273,93 @@ export function EpisodeRunner({
       return;
     }
 
-    setCooldownMs(COOLDOWN_MS);
+    if (useCooldown) {
+      setCooldownMs(COOLDOWN_MS);
+    }
     setFeedback({
       type: 'wrong',
-      title: `오답! -${penalty}점 감점 · 콤보 초기화 (남은 하트 ${nextHearts}개)`,
+      title: `주의! -${penalty}점 감점 · 콤보 초기화 (남은 하트 ${nextHearts}개)`,
       detail: `💡 하린의 교과서 힌트: ${hint}`,
     });
-  };
+  }, []);
+
+  const handleMiniScore = useCallback(
+    (title: string, detail: string, domain: DomainKey) => {
+      recordCorrect(domain, title, detail, { autoAdvance: true, customPoints: 80 });
+    },
+    [recordCorrect]
+  );
+
+  const handleMiniMistake = useCallback(
+    (hint: string, domain: DomainKey, useCooldown = true) => {
+      recordMistake(domain, hint, useCooldown);
+    },
+    [recordMistake]
+  );
+
+  const handleMiniComplete = useCallback((summaryText: string) => {
+    playStageClear();
+    setMinigameSummary(summaryText);
+    setShowCorrectNext(false);
+    setCooldownMs(0);
+  }, []);
+
+  const triggerEpisodeCompletion = useCallback(() => {
+    const s = latestRef.current;
+    playStageClear();
+    fireConfetti();
+    const res: StageResult = {
+      completed: true,
+      score: Math.max(0, s.score),
+      penaltyPoints: s.penaltyPoints,
+      correctCount: s.correctCount,
+      wrongCount: s.wrongCount,
+      retries: s.retries,
+      maxCombo: s.maxCombo,
+      stars: calculateStars(s.hearts, s.wrongCount),
+      domainStats: s.domainStats,
+      completedAt: new Date().toISOString(),
+    };
+    setCompletedResult(res);
+    onEpisodeComplete(res);
+  }, [onEpisodeComplete]);
+
+  const advanceToScene = useCallback(
+    (nextIdx: number) => {
+      setFeedback(null);
+      setShowCorrectNext(false);
+      setWrongStreakOnCurrent(0);
+      setCooldownMs(0);
+      setQuizIdx(0);
+      setMinigameSummary(null);
+
+      if (nextIdx >= episode.scenes.length) {
+        if (hasNextEpisode) {
+          onNextEpisode();
+        } else {
+          onGoEnding();
+        }
+        return;
+      }
+
+      const nextScene = episode.scenes[nextIdx];
+      setSceneIdx(nextIdx);
+      setVnStep(0);
+      setLocationJustChanged(false);
+
+      if (nextScene?.kind === 'vn' && nextScene.isClearScene) {
+        triggerEpisodeCompletion();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [episode.scenes, hasNextEpisode, onNextEpisode, onGoEnding, triggerEpisodeCompletion]
+  );
 
   const handleRetryEpisode = () => {
     playClick();
+    setSceneIdx(0);
+    setVnStep(0);
+    setLocationJustChanged(false);
     setHearts(episode.hearts);
     setScore(0);
     setPenaltyPoints(0);
@@ -317,250 +369,206 @@ export function EpisodeRunner({
     setCombo(0);
     setMaxCombo(0);
     setDomainStats(createEmptyDomainStats());
-    setMissionIdx(0);
-    setPlacedByZone(EMPTY_CITY_ZONES());
-    setOrderPlacedIds([]);
-    setOrderPhase(false);
     setQuizIdx(0);
     setUnlockedDigits([]);
+    setMinigameSummary(null);
     setWrongStreakOnCurrent(0);
     setCooldownMs(0);
     setFeedback(null);
     setShowCorrectNext(false);
     setFailedOut(false);
-    startMission();
+    setCompletedResult(null);
   };
 
-  const onSelectDeliveryVehicle = (vehicleId: string) => {
-    if (isLocked || !episode.deliveryMission) return;
-    const task = episode.deliveryMission.tasks[missionIdx];
-    if (!task) return;
-    if (vehicleId === task.correctVehicleId) {
-      handleCorrect(task.domain, task.explanation, false);
-    } else {
-      handleWrong(task.domain, task.hint);
-    }
-  };
-
-  const onSelectCityZone = (zone: CityZoneId) => {
-    if (isLocked || !episode.cityMission) return;
-    const item = episode.cityMission.items[missionIdx];
-    if (!item) return;
-    if (zone === item.targetZone) {
-      setPlacedByZone((prev) => ({
-        ...prev,
-        [zone]: [...prev[zone], item],
-      }));
-      handleCorrect(item.domain, item.explanation, false);
-    } else {
-      handleWrong(item.domain, item.hint);
-    }
-  };
-
-  const onSelectFutureSafetyOption = (optionId: string) => {
-    if (isLocked || !episode.futureSafetyMission) return;
-    const task = episode.futureSafetyMission.tasks[missionIdx];
-    if (!task) return;
-    if (optionId === task.correctOptionId) {
-      handleCorrect(task.domain, task.explanation, false);
-    } else {
-      handleWrong(task.domain, task.hint);
-    }
-  };
-
-  const onSelectCommTool = (toolId: string) => {
-    if (isLocked || !episode.commRelayMission) return;
-    const task = episode.commRelayMission.tasks[missionIdx];
-    if (!task) return;
-    if (toolId === task.correctToolId) {
-      handleCorrect(task.domain, task.explanation, false);
-    } else {
-      handleWrong(task.domain, task.hint);
-    }
-  };
-
-  const onPickOrderStep = (step: OrderStep) => {
-    if (isLocked || !episode.orderTask) return;
-    const expected = orderPlacedIds.length + 1;
-    if (step.orderIndex === expected) {
-      const nextPlaced = [...orderPlacedIds, step.id];
-      setOrderPlacedIds(nextPlaced);
-      const isLast = nextPlaced.length === episode.orderTask.steps.length;
-      handleCorrect(
-        episode.orderTask.domain,
-        isLast ? episode.orderTask.explanation : `${step.orderIndex}단계 "${step.label}" 연결 성공!`,
-        !isLast
-      );
-    } else {
-      handleWrong(episode.orderTask.domain, episode.orderTask.hint);
-    }
-  };
-
-  const onJudgeEtiquette = (isGood: boolean) => {
-    if (isLocked || !episode.etiquetteCases) return;
-    const item = episode.etiquetteCases[missionIdx];
-    if (!item) return;
-    if (isGood === item.isGood) {
-      handleCorrect(item.domain, item.explanation, false);
-    } else {
-      handleWrong(item.domain, item.hint);
-    }
-  };
+  const isLocked = cooldownMs > 0 || showCorrectNext || failedOut;
 
   const onSelectQuiz = (optionIndex: number) => {
-    if (isLocked) return;
-    const q = episode.quizzes[quizIdx];
+    if (isLocked || curScene.kind !== 'quiz') return;
+    const q = curScene.questions[quizIdx];
     if (!q) return;
     if (optionIndex === q.correctIndex) {
-      handleCorrect(q.domain, q.explanation, false, q.vaultDigit);
+      recordCorrect(q.domain, '정답!', q.explanation, {
+        autoAdvance: false,
+        digit: q.vaultDigit,
+      });
     } else {
-      handleWrong(q.domain, q.hint);
+      recordMistake(q.domain, q.hint, true);
     }
   };
 
-  const handleAdvanceNext = () => {
+  const handleAdvanceQuiz = () => {
+    if (curScene.kind !== 'quiz') return;
     playClick();
     setFeedback(null);
     setShowCorrectNext(false);
     setWrongStreakOnCurrent(0);
 
-    if (screen === 'MISSION') {
-      if (episode.missionKind === 'delivery' && episode.deliveryMission) {
-        if (missionIdx + 1 >= episode.deliveryMission.tasks.length) {
-          setScreen('QUIZ');
-          setQuizIdx(0);
-        } else {
-          setMissionIdx((i) => i + 1);
-        }
-        return;
-      }
-
-      if (episode.missionKind === 'city' && episode.cityMission) {
-        if (missionIdx + 1 >= episode.cityMission.items.length) {
-          setScreen('QUIZ');
-          setQuizIdx(0);
-        } else {
-          setMissionIdx((i) => i + 1);
-        }
-        return;
-      }
-
-      if (episode.missionKind === 'future_safety' && episode.futureSafetyMission) {
-        if (missionIdx + 1 >= episode.futureSafetyMission.tasks.length) {
-          setScreen('QUIZ');
-          setQuizIdx(0);
-        } else {
-          setMissionIdx((i) => i + 1);
-        }
-        return;
-      }
-
-      if (episode.missionKind === 'comm_relay') {
-        if (!orderPhase && episode.commRelayMission) {
-          if (missionIdx + 1 >= episode.commRelayMission.tasks.length) {
-            setOrderPhase(true);
-          } else {
-            setMissionIdx((i) => i + 1);
-          }
-        } else {
-          setScreen('QUIZ');
-          setQuizIdx(0);
-        }
-        return;
-      }
-
-      if (episode.missionKind === 'etiquette_and_vault' && episode.etiquetteCases) {
-        if (missionIdx + 1 >= episode.etiquetteCases.length) {
-          setScreen('QUIZ');
-          setQuizIdx(0);
-        } else {
-          setMissionIdx((i) => i + 1);
-        }
-        return;
-      }
-    }
-
-    if (screen === 'QUIZ') {
-      if (quizIdx + 1 >= episode.quizzes.length) {
-        completeEpisode(score, penaltyPoints, correctCount, wrongCount, maxCombo, hearts, domainStats);
-      } else {
-        setQuizIdx((i) => i + 1);
-      }
+    if (quizIdx + 1 >= curScene.questions.length) {
+      advanceToScene(sceneIdx + 1);
+    } else {
+      setQuizIdx((i) => i + 1);
     }
   };
 
-  const steps = [
-    { key: 'BRIEFING', label: '1. 스토리' },
-    { key: 'MISSION', label: '2. 사회 체험 미션' },
-    { key: 'QUIZ', label: episode.number === 5 ? '3. 금고 해제' : '3. 사건 추리' },
-    { key: 'CLEAR', label: '4. 톱니 회수' },
-  ];
-  const curPhaseIdx = steps.findIndex((s) => s.key === screen);
+  const onChoiceCorrect = (_opt: StoryChoiceOption, domain: DomainKey) => {
+    recordCorrect(domain, '최고의 선택!', '의뢰인에게 꼭 맞는 방법을 찾았어요!', {
+      autoAdvance: true,
+    });
+  };
+
+  const onChoiceWrong = (_opt: StoryChoiceOption, hint: string, domain: DomainKey) => {
+    recordMistake(domain, hint, true);
+  };
+
+  const sceneBgKey = curScene.kind === 'vn' ? curScene.lines[vnStep]?.bg ?? episode.mainBg : curScene.bg;
+  const bgInfo = BACKGROUNDS[sceneBgKey] ?? BACKGROUNDS.timebase;
+  const isClearVn = curScene.kind === 'vn' && Boolean(curScene.isClearScene);
 
   return (
     <section className="space-y-3.5 sm:space-y-4">
-      <div className="cyber-panel flex flex-wrap items-center justify-between gap-2 sm:gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="slant-badge bg-sky-100 border border-sky-300 px-2 py-0.5 text-[10px] sm:text-[11px] font-black text-sky-800">
-              <span>{episode.code}</span>
+      {/* Chapter Header & Multi-Scene Rhythm Bar */}
+      <div className="cyber-panel px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="slant-badge bg-sky-100 border border-sky-300 px-2 py-0.5 text-[10px] sm:text-[11px] font-black text-sky-800">
+                <span>{episode.code}</span>
+              </span>
+              <span className="slant-badge bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] sm:text-[11px] font-black text-amber-800">
+                <span>⚙️ {episode.gearName}</span>
+              </span>
+              <span className="slant-badge bg-teal-100 border border-teal-300 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-teal-800">
+                <span>{episode.pacingTag}</span>
+              </span>
+            </div>
+            <h1 className="mt-0.5 text-sm sm:text-lg font-black text-slate-900 truncate">
+              {episode.title}
+            </h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-black">
+            <span className="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-sky-800">
+              점수 {score}
             </span>
-            <span className="slant-badge bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] sm:text-[11px] font-black text-amber-800">
-              <span>⚙️ {episode.gearName}</span>
+            {penaltyPoints > 0 && (
+              <span className="rounded-lg bg-rose-100 border border-rose-200 px-2.5 py-1 text-rose-700">
+                감점 -{penaltyPoints}
+              </span>
+            )}
+            <span className="flex items-center gap-1 rounded-lg bg-amber-100 border border-amber-300 px-2.5 py-1 text-amber-900">
+              <Flame className="h-3.5 w-3.5 text-amber-600" />
+              {combo}
             </span>
-            <span className="text-[11px] sm:text-xs font-bold text-slate-500 truncate">
-              {episode.category}
+            <span className="flex items-center gap-1 rounded-lg bg-white border border-rose-200 px-2 py-1">
+              {Array.from({ length: episode.hearts }).map((_, idx) => (
+                <Heart
+                  key={idx}
+                  className={`h-4 w-4 ${
+                    idx < hearts ? 'fill-rose-500 text-rose-500' : 'fill-slate-200 text-slate-300'
+                  }`}
+                />
+              ))}
             </span>
           </div>
-          <h1 className="mt-0.5 text-sm sm:text-lg font-black text-slate-900 truncate">
-            {episode.title}
-          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
-          {steps.map((s, i) => {
-            const active = i === curPhaseIdx;
-            const done = i < curPhaseIdx;
+          {episode.scenes.map((sc, i) => {
+            const active = i === sceneIdx;
+            const done = i < sceneIdx;
             const cls = active
-              ? 'bg-sky-500 text-white font-black shadow-sm'
+              ? 'bg-sky-500 text-white font-black shadow-xs'
               : done
               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold'
               : 'bg-slate-100 text-slate-500 border border-slate-200 font-medium';
             return (
               <span
-                key={s.key}
-                className={`rounded-md px-2 py-0.5 sm:px-2.5 sm:py-1 text-[10px] sm:text-xs ${cls}`}
+                key={sc.id}
+                className={`rounded-md px-2 py-0.5 text-[10px] sm:text-xs ${cls}`}
               >
                 {done ? '✓ ' : ''}
-                {s.label}
+                {sc.phaseLabel}
               </span>
             );
           })}
         </div>
       </div>
 
-      {screen === 'BRIEFING' && (
+      {/* SCENE KIND 1: VISUAL NOVEL STORY */}
+      {curScene.kind === 'vn' && (
         <VnStage
-          lines={episode.briefing}
-          stepIdx={dialogueStep}
+          lines={curScene.lines}
+          stepIdx={vnStep}
           locationJustChanged={locationJustChanged}
           disabled={isOverlayOpen}
           onNext={() => {
-            if (dialogueStep < episode.briefing.length - 1) {
-              const prevBg = episode.briefing[dialogueStep].bg;
-              const nextLine = episode.briefing[dialogueStep + 1];
+            if (vnStep < curScene.lines.length - 1) {
+              const prevBg = curScene.lines[vnStep].bg;
+              const nextLine = curScene.lines[vnStep + 1];
               setLocationJustChanged(nextLine.bg !== prevBg);
-              setDialogueStep((i) => i + 1);
+              setVnStep((i) => i + 1);
             } else {
-              startMission();
+              advanceToScene(sceneIdx + 1);
             }
           }}
-          onSkip={startMission}
-          nextLabel={dialogueStep >= episode.briefing.length - 1 ? '현장 미션 시작 ▶' : '다음 대화 ▶'}
+          onSkip={
+            isClearVn
+              ? undefined
+              : () => advanceToScene(sceneIdx + 1)
+          }
+          nextLabel={
+            isClearVn && vnStep >= curScene.lines.length - 1
+              ? hasNextEpisode
+                ? '다음 장으로 이어서 출발 ▶'
+                : '🏆 최종 랭크 확인 ▶'
+              : vnStep >= curScene.lines.length - 1
+              ? '다음 장면으로 ▶'
+              : '다음 대사 ▶'
+          }
+          badgeSlot={
+            isClearVn ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="slant-badge bg-emerald-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950">
+                  <span>✓ {episode.gearName} 회수!</span>
+                </span>
+                {completedResult && (
+                  <span className="text-[11px] sm:text-xs font-bold text-slate-600 tabular-nums">
+                    <strong className="text-sky-700">{completedResult.score.toLocaleString()}점</strong> ·
+                    오답 {completedResult.wrongCount}회 (-{completedResult.penaltyPoints}점) · ⭐{' '}
+                    {completedResult.stars}/3
+                  </span>
+                )}
+              </div>
+            ) : undefined
+          }
         />
       )}
 
-      {(screen === 'MISSION' || screen === 'QUIZ') && (
+      {/* SCENE KIND 2: VISUAL NOVEL BRANCHING CHOICE */}
+      {curScene.kind === 'story_choice' && (
+        <StoryChoiceStage
+          key={curScene.id}
+          sceneId={curScene.id}
+          bg={curScene.bg}
+          speaker={curScene.speaker}
+          pose={curScene.pose}
+          stage={curScene.stage}
+          featuredTool={curScene.featuredTool}
+          prompt={curScene.prompt}
+          hint={curScene.hint}
+          domain={curScene.domain}
+          options={curScene.options}
+          isLocked={isLocked}
+          cooldownMs={cooldownMs}
+          failedOut={failedOut}
+          onSelectCorrect={onChoiceCorrect}
+          onSelectWrong={onChoiceWrong}
+          onContinue={() => advanceToScene(sceneIdx + 1)}
+        />
+      )}
+
+      {/* SCENE KIND 3 & 4: INTERACTIVE MINIGAME OR QUIZ */}
+      {(curScene.kind === 'minigame' || curScene.kind === 'quiz') && (
         <div
           key={shakeKey}
           className={`scene-backdrop-wrap p-3.5 sm:p-5 border-2 border-sky-200 bg-white/85 shadow-md space-y-4 ${
@@ -569,49 +577,22 @@ export function EpisodeRunner({
         >
           <div className="scene-backdrop-bg" style={{ backgroundImage: `url('${bgInfo.img}')` }} />
 
-          <div className="relative z-10 cyber-panel cyber-panel-amber px-3.5 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-3 text-center sm:text-left">
-              <img
-                src={CHARACTERS.doyun.sprites.base}
-                alt="도윤"
-                className="h-16 sm:h-20 w-auto object-contain shrink-0 drop-shadow"
-              />
-              <div>
-                <div className="text-xs font-black text-orange-700">
-                  📍 {bgInfo.name} ·{' '}
-                  {screen === 'MISSION' ? episode.missionTitle : '사건 추리 질문'}
-                </div>
-                <p className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
-                  {screen === 'MISSION'
-                    ? episode.missionSubtitle
-                    : '교과서 단서를 떠올리며 신중히 답을 고르세요!'}
-                </p>
+          <div className="relative z-10 cyber-panel cyber-panel-amber px-3.5 py-3 flex items-center gap-3">
+            <img
+              src={CHARACTERS.doyun.sprites.base}
+              alt="도윤"
+              className="h-14 sm:h-16 w-auto object-contain shrink-0 drop-shadow"
+            />
+            <div>
+              <div className="text-xs font-black text-orange-700">
+                📍 {bgInfo.name} ·{' '}
+                {curScene.kind === 'minigame' ? curScene.title : '사건 추리 & 검증'}
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2 shrink-0 text-xs font-black">
-              <span className="rounded-lg bg-white border border-sky-200 px-2.5 py-1.5 text-sky-800">
-                점수 {score}
-              </span>
-              {penaltyPoints > 0 && (
-                <span className="rounded-lg bg-rose-100 border border-rose-200 px-2.5 py-1.5 text-rose-700">
-                  감점 -{penaltyPoints}
-                </span>
-              )}
-              <span className="flex items-center gap-1 rounded-lg bg-amber-100 border border-amber-300 px-2.5 py-1.5 text-amber-900">
-                <Flame className="h-3.5 w-3.5 text-amber-600" />
-                {combo}
-              </span>
-              <span className="flex items-center gap-1 rounded-lg bg-white border border-rose-200 px-2.5 py-1.5">
-                {Array.from({ length: episode.hearts }).map((_, idx) => (
-                  <Heart
-                    key={idx}
-                    className={`h-4 w-4 ${
-                      idx < hearts ? 'fill-rose-500 text-rose-500' : 'fill-slate-200 text-slate-300'
-                    }`}
-                  />
-                ))}
-              </span>
+              <p className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
+                {curScene.kind === 'minigame'
+                  ? curScene.subtitle
+                  : '지금까지 체험한 스토리와 교과서 단서를 떠올려 답을 고르세요!'}
+              </p>
             </div>
           </div>
 
@@ -637,107 +618,122 @@ export function EpisodeRunner({
           )}
 
           <div className="relative z-10">
-            {screen === 'MISSION' &&
-              episode.missionKind === 'delivery' &&
-              episode.deliveryMission &&
-              episode.deliveryMission.tasks[missionIdx] && (
-                <div className="cyber-panel p-4 sm:p-6">
-                  <TimeTravelDeliveryMission
-                    vehicles={episode.deliveryMission.vehicles}
-                    task={episode.deliveryMission.tasks[missionIdx]}
-                    currentIndex={missionIdx}
-                    totalCount={episode.deliveryMission.tasks.length}
+            {curScene.kind === 'minigame' && (
+              <div className="cyber-panel p-3.5 sm:p-5 space-y-4">
+                {(curScene.gameType === 'tool_repair' ||
+                  curScene.gameType === 'phone_evolution_repair') && (
+                  <ToolRepairGame
+                    key={curScene.id}
+                    configId={curScene.configId}
+                    domain={curScene.domain}
                     isLocked={isLocked}
-                    onSelectVehicle={onSelectDeliveryVehicle}
+                    isPaused={isOverlayOpen || failedOut}
+                    onScoreAction={handleMiniScore}
+                    onMistake={handleMiniMistake}
+                    onComplete={handleMiniComplete}
                   />
-                </div>
-              )}
-
-            {screen === 'MISSION' &&
-              episode.missionKind === 'city' &&
-              episode.cityMission && (
-                <div className="cyber-panel p-4 sm:p-6">
-                  <TrafficCityBuilderMission
-                    items={episode.cityMission.items}
-                    currentIndex={missionIdx}
-                    placedByZone={placedByZone}
+                )}
+                {curScene.gameType === 'river_rail_arcade' && (
+                  <RiverRailArcadeGame
+                    key={curScene.id}
+                    configId={curScene.configId}
+                    domain={curScene.domain}
                     isLocked={isLocked}
-                    onSelectZone={onSelectCityZone}
+                    isPaused={isOverlayOpen || failedOut}
+                    onScoreAction={handleMiniScore}
+                    onMistake={handleMiniMistake}
+                    onComplete={handleMiniComplete}
                   />
-                </div>
-              )}
-
-            {screen === 'MISSION' &&
-              episode.missionKind === 'future_safety' &&
-              episode.futureSafetyMission &&
-              episode.futureSafetyMission.tasks[missionIdx] && (
-                <div className="cyber-panel p-4 sm:p-6">
-                  <FutureSafetyMission
-                    options={episode.futureSafetyMission.options}
-                    task={episode.futureSafetyMission.tasks[missionIdx]}
-                    currentIndex={missionIdx}
-                    totalCount={episode.futureSafetyMission.tasks.length}
+                )}
+                {curScene.gameType === 'harbor_pilot_sim' && (
+                  <HarborPilotSimGame
+                    key={curScene.id}
+                    configId={curScene.configId}
+                    domain={curScene.domain}
                     isLocked={isLocked}
-                    onSelectOption={onSelectFutureSafetyOption}
+                    isPaused={isOverlayOpen || failedOut}
+                    onScoreAction={handleMiniScore}
+                    onMistake={handleMiniMistake}
+                    onComplete={handleMiniComplete}
                   />
-                </div>
-              )}
-
-            {screen === 'MISSION' &&
-              episode.missionKind === 'comm_relay' &&
-              !orderPhase &&
-              episode.commRelayMission &&
-              episode.commRelayMission.tasks[missionIdx] && (
-                <div className="cyber-panel p-4 sm:p-6">
-                  <CommRelayMission
-                    tools={episode.commRelayMission.tools}
-                    task={episode.commRelayMission.tasks[missionIdx]}
-                    currentIndex={missionIdx}
-                    totalCount={episode.commRelayMission.tasks.length}
+                )}
+                {curScene.gameType === 'crosswalk_timing' && (
+                  <CrosswalkTimingGame
+                    key={curScene.id}
+                    configId={curScene.configId}
+                    domain={curScene.domain}
                     isLocked={isLocked}
-                    onSelectTool={onSelectCommTool}
+                    isPaused={isOverlayOpen || failedOut}
+                    onScoreAction={handleMiniScore}
+                    onMistake={handleMiniMistake}
+                    onComplete={handleMiniComplete}
                   />
-                </div>
-              )}
-
-            {screen === 'MISSION' &&
-              episode.missionKind === 'comm_relay' &&
-              orderPhase &&
-              episode.orderTask && (
-                <div className="cyber-panel p-4 sm:p-6">
-                  <OrderMission
-                    title={episode.orderTask.title}
-                    instruction={episode.orderTask.instruction}
-                    steps={episode.orderTask.steps}
-                    placedIds={orderPlacedIds}
+                )}
+                {curScene.gameType === 'uam_sky_arcade' && (
+                  <UamSkyArcadeGame
+                    key={curScene.id}
+                    configId={curScene.configId}
+                    domain={curScene.domain}
                     isLocked={isLocked}
-                    onPickStep={onPickOrderStep}
+                    isPaused={isOverlayOpen || failedOut}
+                    onScoreAction={handleMiniScore}
+                    onMistake={handleMiniMistake}
+                    onComplete={handleMiniComplete}
                   />
-                </div>
-              )}
-
-            {screen === 'MISSION' &&
-              episode.missionKind === 'etiquette_and_vault' &&
-              episode.etiquetteCases &&
-              episode.etiquetteCases[missionIdx] && (
-                <div className="cyber-panel p-4 sm:p-6">
-                  <DigitalEtiquetteMission
-                    item={episode.etiquetteCases[missionIdx]}
-                    currentIndex={missionIdx}
-                    totalCount={episode.etiquetteCases.length}
+                )}
+                {curScene.gameType === 'bongsu_signal_sim' && (
+                  <BongsuSignalSimGame
+                    key={curScene.id}
+                    configId={curScene.configId}
+                    domain={curScene.domain}
                     isLocked={isLocked}
-                    onJudge={onJudgeEtiquette}
+                    isPaused={isOverlayOpen || failedOut}
+                    onScoreAction={handleMiniScore}
+                    onMistake={handleMiniMistake}
+                    onComplete={handleMiniComplete}
                   />
-                </div>
-              )}
+                )}
+                {curScene.gameType === 'digital_shield_arcade' && (
+                  <DigitalShieldArcadeGame
+                    key={curScene.id}
+                    configId={curScene.configId}
+                    domain={curScene.domain}
+                    isLocked={isLocked}
+                    isPaused={isOverlayOpen || failedOut}
+                    onScoreAction={handleMiniScore}
+                    onMistake={handleMiniMistake}
+                    onComplete={handleMiniComplete}
+                  />
+                )}
 
-            {screen === 'QUIZ' && episode.quizzes[quizIdx] && (
+                {minigameSummary && (
+                  <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 animate-pop">
+                    <div className="flex items-center gap-2 text-emerald-900 font-black text-xs sm:text-sm">
+                      <Sparkles className="h-5 w-5 text-emerald-600 shrink-0" />
+                      <span>{minigameSummary}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playClick();
+                        advanceToScene(sceneIdx + 1);
+                      }}
+                      className="slant-btn bg-emerald-400 px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow-sm shrink-0"
+                    >
+                      <span>다음 이야기 진행 ▶</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {curScene.kind === 'quiz' && curScene.questions[quizIdx] && (
               <QuizMission
-                question={episode.quizzes[quizIdx]}
+                question={curScene.questions[quizIdx]}
                 currentIndex={quizIdx}
-                totalCount={episode.quizzes.length}
+                totalCount={curScene.questions.length}
                 isLocked={isLocked}
-                unlockedDigits={episode.number === 5 ? unlockedDigits : undefined}
+                unlockedDigits={curScene.isVault ? unlockedDigits : undefined}
                 onSelectOption={onSelectQuiz}
               />
             )}
@@ -775,13 +771,13 @@ export function EpisodeRunner({
                 <div className="mt-3 flex justify-end">
                   <button
                     type="button"
-                    onClick={handleAdvanceNext}
+                    onClick={handleAdvanceQuiz}
                     className="slant-btn bg-emerald-400 px-5 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-sm"
                   >
                     <span>
-                      {screen === 'QUIZ' && quizIdx >= episode.quizzes.length - 1
+                      {curScene.kind === 'quiz' && quizIdx >= curScene.questions.length - 1
                         ? '사건 해결 스토리 보기 ▶'
-                        : '다음으로 진행 ▶'}
+                        : '다음 문제로 ▶'}
                     </span>
                   </button>
                 </div>
@@ -791,48 +787,7 @@ export function EpisodeRunner({
         </div>
       )}
 
-      {screen === 'CLEAR' && (
-        <VnStage
-          lines={episode.clearDialogue}
-          stepIdx={clearStep}
-          locationJustChanged={locationJustChanged}
-          disabled={isOverlayOpen}
-          onNext={() => {
-            if (clearStep < episode.clearDialogue.length - 1) {
-              const prevBg = episode.clearDialogue[clearStep].bg;
-              const nextLine = episode.clearDialogue[clearStep + 1];
-              setLocationJustChanged(nextLine.bg !== prevBg);
-              setClearStep((i) => i + 1);
-            } else if (hasNextEpisode) {
-              onNextEpisode();
-            } else {
-              onGoEnding();
-            }
-          }}
-          nextLabel={
-            clearStep < episode.clearDialogue.length - 1
-              ? '다음 대사 ▶'
-              : hasNextEpisode
-              ? '다음 장으로 이어서 출발 ▶'
-              : '🏆 최종 랭크 확인 ▶'
-          }
-          badgeSlot={
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="slant-badge bg-emerald-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950">
-                <span>✓ {episode.gearName} 회수!</span>
-              </span>
-              {completedResult && (
-                <span className="text-[11px] sm:text-xs font-bold text-slate-600 tabular-nums">
-                  <strong className="text-sky-700">{completedResult.score.toLocaleString()}점</strong> ·
-                  오답 {completedResult.wrongCount}회 (-{completedResult.penaltyPoints}점) · ⭐{' '}
-                  {completedResult.stars}/3
-                </span>
-              )}
-            </div>
-          }
-        />
-      )}
-
+      {/* Hearts Depleted Retry Modal */}
       {failedOut && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
           <div className="cyber-panel w-full max-w-md p-6 text-center">
