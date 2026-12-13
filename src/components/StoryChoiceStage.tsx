@@ -198,7 +198,7 @@ export function StoryChoiceStage({
         <div className="rounded-xl border-2 border-amber-300 bg-amber-50 p-3.5 flex items-start gap-2.5 animate-pop">
           <Lightbulb className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
           <p className="text-xs sm:text-sm font-bold text-rose-800 leading-relaxed">
-            하린의 교과서 힌트: {hint}
+            하린의 분석 힌트: {hint}
           </p>
         </div>
       )}

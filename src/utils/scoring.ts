@@ -84,7 +84,7 @@ export function getCarefulnessGrade(accuracy: number): CarefulnessGradeInfo {
     return {
       grade: 'S',
       title: '최고의 신중 탐험대장',
-      description: '교과서 단서를 꼼꼼히 읽고 정확하게 해결했어요!',
+      description: '현장 단서를 꼼꼼히 읽고 정확하게 해결했어요!',
       bgHex: '#FEF3C7',
       borderHex: '#F59E0B',
       textHex: '#B45309',
@@ -113,7 +113,7 @@ export function getCarefulnessGrade(accuracy: number): CarefulnessGradeInfo {
   return {
     grade: 'C',
     title: '서두름 주의 탐험가',
-    description: '찍기보다 교과서 힌트를 먼저 읽고 신중하게 선택해 보아요!',
+    description: '찍기보다 하린의 분석 힌트를 먼저 읽고 신중하게 선택해 보아요!',
     bgHex: '#FFE4E6',
     borderHex: '#F43F5E',
     textHex: '#BE123C',

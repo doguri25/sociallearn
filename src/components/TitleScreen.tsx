@@ -245,7 +245,7 @@ export function TitleScreen({
               </div>
 
               <div className="flex items-center justify-between border-t border-slate-200/80 px-3.5 sm:px-4 py-2.5 text-xs bg-white/70">
-                <span className="font-bold text-slate-500">{ep.textbookPages}</span>
+                <span className="font-bold text-slate-500">{ep.eraBadge}</span>
                 <span className={`font-black ${textCls}`}>
                   {unlocked ? (cleared ? '다시 도전 ▶' : '출동하기 ▶') : '🔒 잠김'}
                 </span>

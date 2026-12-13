@@ -71,9 +71,9 @@ export function EndingRankScreen({
   };
 
   const domainRows = [
-    { key: 'transport' as const, label: '교통의 변화 (p.94~119)', color: '#0284c7', bg: '#e0f2fe' },
-    { key: 'communication' as const, label: '통신의 변화 (p.120~135)', color: '#0d9488', bg: '#ccfbf1' },
-    { key: 'safety' as const, label: '교통 안전 · 통신 예절 (p.111~113, 136~138)', color: '#ea580c', bg: '#ffedd5' },
+    { key: 'transport' as const, label: '교통의 변화와 이동', color: '#0284c7', bg: '#e0f2fe' },
+    { key: 'communication' as const, label: '통신의 변화와 소통', color: '#0d9488', bg: '#ccfbf1' },
+    { key: 'safety' as const, label: '교통 안전 · 디지털 예절', color: '#ea580c', bg: '#ffedd5' },
   ];
 
   return (
@@ -141,7 +141,7 @@ export function EndingRankScreen({
         </div>
 
         <div className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white/92 p-4 sm:p-5 text-left space-y-3 shadow-xs">
-          <h3 className="text-sm font-black text-slate-800">📊 교과서 영역별 성취도</h3>
+          <h3 className="text-sm font-black text-slate-800">📊 탐험 영역별 성취도</h3>
           {domainRows.map((row) => {
             const st = summary.domainStats[row.key];
             const acc = calculateAccuracy(st.correct, st.wrong);

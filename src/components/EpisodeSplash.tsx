@@ -44,7 +44,7 @@ export function EpisodeSplash({ episode, onDismiss }: EpisodeSplashProps) {
             style={{ backgroundColor: accentHex }}
           >
             <span>
-              {episode.code} · {episode.textbookPages}
+              {episode.code} · {episode.eraBadge}
             </span>
           </div>
           <h2 className="font-display text-2xl sm:text-4xl lg:text-5xl text-slate-900">

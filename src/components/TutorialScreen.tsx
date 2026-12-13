@@ -98,7 +98,7 @@ export function TutorialScreen({ onComplete, onStartEpisodeOne }: TutorialScreen
               <div className="flex items-start gap-2.5">
                 <span className="text-2xl">🚄</span>
                 <div>
-                  <div className="text-xs sm:text-sm font-black text-sky-700">교통 (교과서 95쪽)</div>
+                  <div className="text-xs sm:text-sm font-black text-sky-700">교통 · 사람과 물건의 이동</div>
                   <div className="text-[11px] sm:text-xs text-slate-600">
                     사람이 이동하거나 물건을 옮기는 것
                   </div>
@@ -107,7 +107,7 @@ export function TutorialScreen({ onComplete, onStartEpisodeOne }: TutorialScreen
               <div className="flex items-start gap-2.5">
                 <span className="text-2xl">📱</span>
                 <div>
-                  <div className="text-xs sm:text-sm font-black text-teal-700">통신 (교과서 121쪽)</div>
+                  <div className="text-xs sm:text-sm font-black text-teal-700">통신 · 소식과 정보의 전달</div>
                   <div className="text-[11px] sm:text-xs text-slate-600">
                     소식이나 정보를 주고받는 것
                   </div>

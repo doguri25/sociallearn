@@ -78,7 +78,7 @@ export function QuizMission({
                   ? '🔍 탐정 단서 추리'
                   : question.kind === 'ox'
                   ? '⭕❌ OX 판별'
-                  : '📝 교과서 추리'}
+                  : '📝 사건 추리'}
               </span>
             </div>
             <h3 className="mt-2 text-sm sm:text-lg md:text-xl font-black text-slate-900 leading-snug">
@@ -91,7 +91,7 @@ export function QuizMission({
           <div className="mb-4 rounded-xl border-2 border-indigo-200 bg-indigo-50/75 p-4">
             <p className="flex items-center gap-1.5 text-xs sm:text-sm font-black text-indigo-900 mb-2">
               <Search className="h-4 w-4 text-indigo-600" />
-              탐정 수사 수첩 단서 (교과서 119쪽)
+              특파원 수사 수첩 단서
             </p>
             <ul className="space-y-1.5">
               {question.clues.map((clue, idx) => (

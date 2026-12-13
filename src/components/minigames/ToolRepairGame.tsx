@@ -24,53 +24,53 @@ interface RepairRound {
 const TRANSPORT_ROUNDS: RepairRound[] = [
   {
     id: 'round-dalguji',
-    clientBadge: '영남대로 농부 아저씨',
+    clientBadge: '조선시대 · 영남대로 농부 아저씨',
     toolTitle: '고장 난 나무 달구지 수리하기',
     illustration: 'dalguji',
-    prompt: '바퀴가 부러진 달구지를 교과서 지식대로 알맞은 재료·동력·길로 고쳐 주세요!',
+    prompt: '바퀴가 부러진 달구지를 옛날 자연 재료·동력·길에 맞게 수리해 주세요!',
     slots: [
       {
         slotLabel: '1. 재료 선택',
         correctPart: '단단한 나무 바퀴',
-        choices: ['단단한 나무 바퀴', '강철 타이어', '플라스틱 바퀴'],
-        hint: '옛날 교통수단은 나무·가죽 같은 자연 재료로 만들었어요!',
-        explain: '자연에서 얻은 나무로 튼튼한 달구지 바퀴를 맞췄어요!',
+        choices: ['단단한 나무 바퀴', '얇은 한지 바퀴', '쉽게 깨지는 진흙 바퀴'],
+        hint: '옛날 달구지는 숲에서 구할 수 있는 튼튼한 나무 같은 자연 재료로 만들었어요!',
+        explain: '자연에서 얻은 튼튼한 나무로 달구지 바퀴를 맞췄어요!',
       },
       {
         slotLabel: '2. 움직이는 힘',
         correctPart: '힘센 소의 힘',
-        choices: ['힘센 소의 힘', '고압 전기 에너지', '제트 엔진'],
-        hint: '조선시대 달구지는 사람이나 가축(동물)의 힘을 이용했어요!',
+        choices: ['힘센 소의 힘', '바람을 받는 돛', '사공이 노를 젓는 힘'],
+        hint: '흙길 위에서 무거운 짐 수레를 끄는 데 알맞은 가축(동물)의 힘을 골라 보세요!',
         explain: '동물의 힘으로 무거운 쌀 가마니도 끌 수 있게 됐어요!',
       },
       {
         slotLabel: '3. 달릴 길',
         correctPart: '영남대로 흙길',
-        choices: ['영남대로 흙길', '고속도로 터널', '하늘 항공로'],
-        hint: '옛날에는 포장도로 대신 울퉁불퉁한 흙길과 고갯길을 다녔어요.',
-        explain: '흙길에 딱 맞게 수리 완료! 농부 아저씨가 고마워하시네요!',
+        choices: ['영남대로 흙길', '깊은 남해 바닷길', '물살 센 낙동강'],
+        hint: '바퀴 달린 달구지가 짐을 싣고 지나가는 땅 위의 길은 어디일까요?',
+        explain: '흙길에 딱 맞게 수리 완료! 농부 아저씨가 환하게 웃으며 고마워하시네요!',
       },
     ],
   },
   {
     id: 'round-steam',
-    clientBadge: '근대 철도 기관사 아저씨',
+    clientBadge: '⏱️ 시간 도약 · 근대 철도 기관사',
     toolTitle: '최초의 기계 교통수단: 증기 기차 정비',
     illustration: 'steam',
-    prompt: '과학 기술이 발달하며 등장한 증기 기차가 달릴 수 있도록 핵심 부품 3가지를 조립하세요!',
+    prompt: '시간 나침반이 근대로 도약했어요! 증기 기차가 달릴 수 있도록 핵심 부품 3가지를 조립하세요!',
     slots: [
       {
         slotLabel: '1. 동력 만들기',
         correctPart: '물을 끓인 수증기의 힘',
         choices: ['물을 끓인 수증기의 힘', '노를 젓는 사공의 힘', '바람을 받는 천 돛'],
-        hint: '교과서 99쪽! 증기 기차는 이름처럼 물을 끓여 나온 수증기를 써요.',
+        hint: '증기 기차는 이름처럼 석탄 불로 물을 끓여 나온 수증기의 힘을 써요!',
         explain: '수증기의 힘 덕분에 사람의 힘보다 훨씬 강하고 빠르게 달릴 수 있어요!',
       },
       {
         slotLabel: '2. 달릴 선로',
         correctPart: '단단한 쇠 철길',
         choices: ['단단한 쇠 철길', '좁은 산골 흙길', '물결치는 바닷길'],
-        hint: '무거운 기차가 많은 짐을 싣고 안정적으로 달리려면 선로가 필요해요.',
+        hint: '무거운 기차가 많은 짐을 싣고 안정적으로 달리려면 쇠로 만든 선로가 필요해요.',
         explain: '철길 위를 달리며 이전보다 훨씬 많은 물건과 사람을 옮기게 됐어요!',
       },
       {
@@ -78,7 +78,7 @@ const TRANSPORT_ROUNDS: RepairRound[] = [
         correctPart: '먼 곳도 빠르게 이동',
         choices: ['먼 곳도 빠르게 이동', '보름 이상 더 오래 걸림', '집 밖 이동 불가능'],
         hint: '기계의 힘을 쓰기 시작하면서 이동 시간과 거리가 어떻게 변했나요?',
-        explain: '증기 기차 정비 완벽 완료! 이제 KTX까지 시간여행 출발 준비 끝!',
+        explain: '증기 기차 정비 완벽 완료! 이제 오늘날 KTX 시대까지 시간여행을 이어 가요!',
       },
     ],
   },
@@ -182,7 +182,7 @@ export function ToolRepairGame({
           <div>
             <div className="text-xs font-black text-teal-700 flex items-center gap-1.5">
               <Wrench className="h-4 w-4" />
-              전화국 교환원 수리 공방 (교과서 133쪽)
+              전화국 교환원 수리 공방 · 전화기 변천 4단계
             </div>
             <p className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
               초기 전화기부터 스마트폰까지, 발전 순서대로 1 → 2 → 3 → 4단계 버튼을 눌러 회로를 연결하세요!

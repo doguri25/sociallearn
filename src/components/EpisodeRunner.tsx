@@ -279,7 +279,7 @@ export function EpisodeRunner({
     setFeedback({
       type: 'wrong',
       title: `주의! -${penalty}점 감점 · 콤보 초기화 (남은 하트 ${nextHearts}개)`,
-      detail: `💡 하린의 교과서 힌트: ${hint}`,
+      detail: `💡 하린의 분석 힌트: ${hint}`,
     });
   }, []);
 
@@ -591,7 +591,7 @@ export function EpisodeRunner({
               <p className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
                 {curScene.kind === 'minigame'
                   ? curScene.subtitle
-                  : '지금까지 체험한 스토리와 교과서 단서를 떠올려 답을 고르세요!'}
+                  : '지금까지 체험한 스토리와 현장 단서를 떠올려 답을 고르세요!'}
               </p>
             </div>
           </div>
@@ -796,7 +796,7 @@ export function EpisodeRunner({
             </div>
             <h3 className="font-display mt-3 text-2xl text-slate-900">하트를 모두 사용했어요!</h3>
             <p className="mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed">
-              괜찮아요! 마구 누르지 않고 하린의 교과서 힌트를 읽으며 다시 도전하면 금방 해결할 수 있어요.
+              괜찮아요! 마구 누르지 않고 하린의 분석 힌트를 읽으며 다시 도전하면 금방 해결할 수 있어요.
             </p>
             <div className="mt-5 flex flex-col gap-2 sm:flex-row">
               <button

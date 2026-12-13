@@ -170,7 +170,7 @@ export interface EpisodeConfig {
   category: string;
   title: string;
   subtitle: string;
-  textbookPages: string;
+  eraBadge: string;
   accent: 'cyan' | 'amber' | 'emerald' | 'violet' | 'rose';
   mainBg: BackgroundId;
   hearts: number;

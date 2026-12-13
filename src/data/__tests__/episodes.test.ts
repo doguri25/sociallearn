@@ -85,4 +85,16 @@ describe('episodes visual-novel scenes and content integrity', () => {
     expect(oxTrueCount).toBeGreaterThanOrEqual(2);
     expect(oxFalseCount).toBeGreaterThanOrEqual(2);
   });
+
+  it('removes textbook/page references and avoids anachronistic modern tools in Joseon choice', () => {
+    const serialized = JSON.stringify({ EPISODES, TUTORIAL_QUESTIONS });
+    expect(serialized).not.toMatch(/교과서|[0-9]+쪽|p\.[0-9]+/);
+
+    const ep1Choice = EPISODES[0].scenes.find((sc) => sc.kind === 'story_choice');
+    expect(ep1Choice?.kind).toBe('story_choice');
+    if (ep1Choice?.kind === 'story_choice') {
+      const choiceText = JSON.stringify(ep1Choice);
+      expect(choiceText).not.toMatch(/KTX|기계|전기|엔진/);
+    }
+  });
 });
