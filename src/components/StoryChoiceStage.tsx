@@ -83,8 +83,8 @@ export function StoryChoiceStage({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="vn-stage" style={{ height: 'clamp(330px, 50svh, 440px)' }}>
+    <div className="space-y-2.5">
+      <div className="vn-stage" style={{ height: 'clamp(245px, 38svh, 335px)' }}>
         <div className="vn-bg" style={{ backgroundImage: `url('${bgInfo.img}')` }} />
         <div className="vn-bg-vignette" />
 
@@ -237,9 +237,9 @@ export function StoryChoiceStage({
           })}
         </div>
       ) : (
-        <div className="cyber-panel border-emerald-300 bg-emerald-50/90 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 animate-pop">
-          <div className="flex items-center gap-2 text-emerald-900 font-black text-sm sm:text-base">
-            <Sparkles className="h-5 w-5 text-emerald-600 shrink-0" />
+        <div className="sticky bottom-2 z-30 cyber-panel border-emerald-400 bg-emerald-50/98 p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 shadow-2xl animate-pop">
+          <div className="flex items-center gap-2 text-emerald-900 font-black text-xs sm:text-sm">
+            <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
             <span>스토리 선택 성공! 선택한 도구와 함께 다음 장면으로 이어집니다.</span>
           </div>
           <button
@@ -248,7 +248,7 @@ export function StoryChoiceStage({
               playClick();
               onContinue();
             }}
-            className="slant-btn bg-emerald-400 px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow-sm shrink-0"
+            className="slant-btn bg-emerald-400 px-5 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-sm shrink-0 w-full sm:w-auto"
           >
             <span>이야기 이어가기 ▶</span>
           </button>

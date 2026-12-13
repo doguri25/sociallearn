@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { CheckCircle2, Wrench } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { CheckCircle2, GripVertical, Hand, Wrench } from 'lucide-react';
 import type { IllustrationId } from '../../types/game';
 import { deterministicShuffle } from '../../utils/scoring';
 import { playClick } from '../../utils/sound';
@@ -27,7 +27,7 @@ const TRANSPORT_ROUNDS: RepairRound[] = [
     clientBadge: '조선시대 · 영남대로 농부 아저씨',
     toolTitle: '고장 난 나무 달구지 수리하기',
     illustration: 'dalguji',
-    prompt: '바퀴가 부러진 달구지를 옛날 자연 재료·동력·길에 맞게 수리해 주세요!',
+    prompt: '알맞은 부품을 끌어다 위 반짝이는 수리 슬롯에 올려놓으세요!',
     slots: [
       {
         slotLabel: '1. 재료 선택',
@@ -57,7 +57,7 @@ const TRANSPORT_ROUNDS: RepairRound[] = [
     clientBadge: '⏱️ 시간 도약 · 근대 철도 기관사',
     toolTitle: '최초의 기계 교통수단: 증기 기차 정비',
     illustration: 'steam',
-    prompt: '시간 나침반이 근대로 도약했어요! 증기 기차가 달릴 수 있도록 핵심 부품 3가지를 조립하세요!',
+    prompt: '시간 나침반이 근대로 도약했어요! 알맞은 부품을 끌어다 수리 슬롯에 끼워 넣으세요!',
     slots: [
       {
         slotLabel: '1. 동력 만들기',
@@ -126,6 +126,17 @@ const PHONE_STEPS: Array<{
   },
 ];
 
+interface DragState {
+  itemKey: string;
+  label: string;
+  illustration?: IllustrationId;
+  pointerId: number;
+  startX: number;
+  startY: number;
+  x: number;
+  y: number;
+}
+
 export function ToolRepairGame({
   configId,
   domain,
@@ -134,13 +145,20 @@ export function ToolRepairGame({
   onMistake,
   onComplete,
 }: MiniGameProps) {
-  // Phone evolution repair mode
   const isPhoneMode = configId === 'ep4_phone_workshop';
 
   const [roundIdx, setRoundIdx] = useState(0);
   const [slotIdx, setSlotIdx] = useState(0);
   const [phonePlaced, setPhonePlaced] = useState<string[]>([]);
   const [finished, setFinished] = useState(false);
+
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const [hoverSlotIdx, setHoverSlotIdx] = useState<number | null>(null);
+  const [dragGuide, setDragGuide] = useState<string | null>(null);
+
+  const slotRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const dragRef = useRef<DragState | null>(null);
+  dragRef.current = drag;
 
   const shuffledPhoneSteps = useMemo(
     () => deterministicShuffle(PHONE_STEPS, `${configId}-phones`),
@@ -154,79 +172,226 @@ export function ToolRepairGame({
     [curRound, curSlot, slotIdx]
   );
 
-  if (isPhoneMode) {
-    const nextOrder = phonePlaced.length + 1;
-    const handlePickPhone = (step: (typeof PHONE_STEPS)[number]) => {
-      if (isLocked || finished || phonePlaced.includes(step.id)) return;
+  const findHitSlotIndex = useCallback((clientX: number, clientY: number): number | null => {
+    const pad = 16;
+    for (let i = 0; i < slotRefs.current.length; i += 1) {
+      const el = slotRefs.current[i];
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (
+        clientX >= rect.left - pad &&
+        clientX <= rect.right + pad &&
+        clientY >= rect.top - pad &&
+        clientY <= rect.bottom + pad
+      ) {
+        return i;
+      }
+    }
+    return null;
+  }, []);
+
+  const handleDropAction = useCallback(
+    (itemKey: string, droppedSlotIdx: number | null, movedDistance: number) => {
+      if (isLocked || finished) return;
+
+      if (droppedSlotIdx === null || movedDistance < 10) {
+        setDragGuide('👆 카드를 꾹 눌러 위 반짝이는 빈 슬롯까지 끌어다 놓으세요!');
+        return;
+      }
+
+      setDragGuide(null);
       playClick();
-      if (step.order === nextOrder) {
-        const nextList = [...phonePlaced, step.id];
-        setPhonePlaced(nextList);
-        onScoreAction(
-          `${step.order}단계 "${step.label}" 회로 복구!`,
-          step.desc,
-          domain
+
+      if (isPhoneMode) {
+        const expectedIdx = phonePlaced.length;
+        const step = PHONE_STEPS.find((p) => p.id === itemKey);
+        if (!step) return;
+
+        if (droppedSlotIdx !== expectedIdx) {
+          onMistake(
+            `${expectedIdx + 1}단계 반짝이는 빈 슬롯에 순서대로 끌어다 연결해 주세요!`,
+            domain,
+            true
+          );
+          return;
+        }
+
+        if (step.order === expectedIdx + 1) {
+          const nextList = [...phonePlaced, step.id];
+          setPhonePlaced(nextList);
+          onScoreAction(`${step.order}단계 "${step.label}" 회로 연결!`, step.desc, domain);
+          if (nextList.length === PHONE_STEPS.length) {
+            setFinished(true);
+            onComplete('교환원 아주머니의 4단계 전화기 통신 회로를 드래그로 모두 연결했습니다!');
+          }
+        } else {
+          onMistake(step.hint, domain, true);
+        }
+        return;
+      }
+
+      if (!curRound || !curSlot) return;
+
+      if (droppedSlotIdx !== slotIdx) {
+        onMistake(
+          `지금 조립할 칸은 "${curSlot.slotLabel}" 슬롯이에요! 반짝이는 칸에 올려놓아 주세요.`,
+          domain,
+          true
         );
-        if (nextList.length === PHONE_STEPS.length) {
+        return;
+      }
+
+      if (itemKey === curSlot.correctPart) {
+        onScoreAction(`${curSlot.slotLabel} 장착 완료!`, curSlot.explain, domain);
+        if (slotIdx + 1 < curRound.slots.length) {
+          setSlotIdx((i) => i + 1);
+        } else if (roundIdx + 1 < TRANSPORT_ROUNDS.length) {
+          setRoundIdx((r) => r + 1);
+          setSlotIdx(0);
+        } else {
           setFinished(true);
-          onComplete('교환원 아주머니의 4단계 전화기 통신 회로를 모두 복구했습니다!');
+          onComplete('달구지와 증기 기차를 모두 드래그 조립으로 완벽히 수리했어요!');
         }
       } else {
-        onMistake(step.hint, domain, true);
+        onMistake(curSlot.hint, domain, true);
+      }
+    },
+    [
+      isLocked,
+      finished,
+      isPhoneMode,
+      phonePlaced,
+      curRound,
+      curSlot,
+      slotIdx,
+      roundIdx,
+      domain,
+      onScoreAction,
+      onMistake,
+      onComplete,
+    ]
+  );
+
+  const dropHandlerRef = useRef(handleDropAction);
+  dropHandlerRef.current = handleDropAction;
+
+  useEffect(() => {
+    if (!drag) return;
+
+    const onMove = (e: PointerEvent) => {
+      if (!dragRef.current || e.pointerId !== dragRef.current.pointerId) return;
+      setDrag((prev) => (prev ? { ...prev, x: e.clientX, y: e.clientY } : null));
+      setHoverSlotIdx(findHitSlotIndex(e.clientX, e.clientY));
+    };
+
+    const onUpOrCancel = (e: PointerEvent) => {
+      const current = dragRef.current;
+      if (!current || e.pointerId !== current.pointerId) return;
+      const dist = Math.hypot(e.clientX - current.startX, e.clientY - current.startY);
+      const hitIdx = findHitSlotIndex(e.clientX, e.clientY);
+      setDrag(null);
+      setHoverSlotIdx(null);
+      if (e.type === 'pointerup') {
+        dropHandlerRef.current(current.itemKey, hitIdx, dist);
       }
     };
 
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUpOrCancel);
+    window.addEventListener('pointercancel', onUpOrCancel);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUpOrCancel);
+      window.removeEventListener('pointercancel', onUpOrCancel);
+    };
+  }, [Boolean(drag), findHitSlotIndex]);
+
+  const startDrag = (
+    e: React.PointerEvent,
+    itemKey: string,
+    label: string,
+    illustration?: IllustrationId
+  ) => {
+    if (isLocked || finished) return;
+    e.preventDefault();
+    playClick();
+    setDragGuide(null);
+    setDrag({
+      itemKey,
+      label,
+      illustration,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: e.clientX,
+      y: e.clientY,
+    });
+    setHoverSlotIdx(findHitSlotIndex(e.clientX, e.clientY));
+  };
+
+  if (isPhoneMode) {
+    const nextOrder = phonePlaced.length + 1;
     return (
-      <div className="space-y-4 animate-pop">
-        <div className="rounded-xl border-2 border-teal-300 bg-teal-50/85 p-3.5 sm:p-4 flex items-center justify-between gap-3">
+      <div className="space-y-3 animate-pop select-none">
+        <div className="rounded-xl border-2 border-teal-300 bg-teal-50/90 p-3 flex items-center justify-between gap-2">
           <div>
             <div className="text-xs font-black text-teal-700 flex items-center gap-1.5">
               <Wrench className="h-4 w-4" />
-              전화국 교환원 수리 공방 · 전화기 변천 4단계
+              전화국 교환원 수리 공방 · 드래그 앤 드롭 연결
             </div>
             <p className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
-              초기 전화기부터 스마트폰까지, 발전 순서대로 1 → 2 → 3 → 4단계 버튼을 눌러 회로를 연결하세요!
+              아래 전화기 카드를 끌어다 위 <strong>1 → 2 → 3 → 4단계 빈 슬롯</strong>에 놓으세요!
             </p>
           </div>
-          <span className="shrink-0 rounded-full bg-white border border-teal-300 px-3 py-1 text-xs font-black text-teal-800">
+          <span className="shrink-0 rounded-full bg-white border border-teal-300 px-2.5 py-0.5 text-xs font-black text-teal-800">
             {phonePlaced.length} / 4
           </span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {PHONE_STEPS.map((st, idx) => {
-            const filled = idx < phonePlaced.length;
-            const target = idx + 1 === nextOrder;
+            const filledStep = idx < phonePlaced.length ? PHONE_STEPS[idx] : null;
+            const isTarget = !finished && idx + 1 === nextOrder;
+            const isHovered = hoverSlotIdx === idx && Boolean(drag);
             return (
               <div
                 key={st.id}
-                className={`rounded-xl border-2 p-3 flex flex-col items-center justify-center min-h-[112px] text-center ${
-                  filled
+                ref={(el) => {
+                  slotRefs.current[idx] = el;
+                }}
+                className={`rounded-xl border-2 p-2.5 flex flex-col items-center justify-center min-h-[104px] text-center transition-all ${
+                  filledStep
                     ? 'border-emerald-400 bg-emerald-50'
-                    : target
-                    ? 'border-dashed border-sky-400 bg-sky-50/75'
+                    : isHovered
+                    ? 'border-amber-400 bg-amber-100/90 scale-[1.03] shadow-md ring-2 ring-amber-300'
+                    : isTarget
+                    ? 'border-dashed border-sky-500 bg-sky-50/90 ring-2 ring-sky-200'
                     : 'border-dashed border-slate-200 bg-slate-50'
                 }`}
               >
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-black mb-1 ${
-                    filled
+                    filledStep
                       ? 'bg-emerald-500 text-white'
-                      : target
-                      ? 'bg-sky-500 text-white'
+                      : isHovered
+                      ? 'bg-amber-500 text-white'
+                      : isTarget
+                      ? 'bg-sky-500 text-white animate-pulse'
                       : 'bg-slate-200 text-slate-500'
                   }`}
                 >
                   {idx + 1}단계
                 </span>
-                {filled ? (
+                {filledStep ? (
                   <>
-                    <SocialIllustration id={st.illustration} className="w-12 h-12" />
-                    <span className="text-xs font-black text-emerald-950 mt-1">{st.label}</span>
+                    <SocialIllustration id={filledStep.illustration} className="w-11 h-11" />
+                    <span className="text-xs font-black text-emerald-950 mt-0.5">
+                      {filledStep.label}
+                    </span>
                   </>
                 ) : (
-                  <span className="text-[11px] font-bold text-slate-400 mt-1">
-                    {target ? '여기에 연결!' : '대기 중'}
+                  <span className="text-[11px] font-black text-sky-700 mt-1">
+                    {isHovered ? '⬇ 여기에 놓기!' : isTarget ? '여기로 드래그!' : '대기 중'}
                   </span>
                 )}
               </div>
@@ -234,71 +399,71 @@ export function ToolRepairGame({
           })}
         </div>
 
+        {dragGuide && (
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-800 flex items-center gap-1.5 animate-pop">
+            <Hand className="h-4 w-4 shrink-0" />
+            <span>{dragGuide}</span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {shuffledPhoneSteps.map((step) => {
             const done = phonePlaced.includes(step.id);
+            const isBeingDragged = drag?.itemKey === step.id;
             return (
-              <button
+              <div
                 key={step.id}
-                type="button"
-                disabled={isLocked || done || finished}
-                onClick={() => handlePickPhone(step)}
-                className={`slant-btn border-2 p-3 rounded-xl flex items-center gap-3 text-left ${
+                onPointerDown={(e) => {
+                  if (!done) startDrag(e, step.id, step.label, step.illustration);
+                }}
+                className={`touch-none border-2 p-2.5 sm:p-3 rounded-xl flex items-center gap-2.5 transition ${
                   done
-                    ? 'border-emerald-300 bg-emerald-50/70 opacity-65'
+                    ? 'border-emerald-300 bg-emerald-50/70 opacity-60 cursor-default'
                     : isLocked
-                    ? 'border-slate-200 bg-slate-100 text-slate-400'
-                    : 'border-sky-300 bg-white hover:border-teal-400 hover:bg-teal-50/50 text-slate-900 shadow-xs'
+                    ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                    : isBeingDragged
+                    ? 'border-sky-400 bg-sky-50 opacity-45 scale-95'
+                    : 'border-sky-300 bg-white hover:border-teal-400 hover:bg-teal-50/50 text-slate-900 shadow-xs cursor-grab active:cursor-grabbing'
                 }`}
               >
-                <span className="w-full justify-start gap-3 text-left">
-                  <SocialIllustration id={step.illustration} className="w-14 h-14" />
-                  <div className="flex-1">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-black text-slate-900">{step.label}</span>
-                      {done && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
-                    </div>
-                    <p className="text-xs font-medium text-slate-600 mt-0.5 leading-snug">
-                      {step.desc}
-                    </p>
+                <GripVertical className="h-4 w-4 text-slate-400 shrink-0" />
+                <SocialIllustration id={step.illustration} className="w-12 h-12 sm:w-14 sm:h-14" />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-xs sm:text-sm font-black text-slate-900">{step.label}</span>
+                    {done && <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />}
                   </div>
-                </span>
-              </button>
+                  <p className="text-[11px] sm:text-xs font-medium text-slate-600 mt-0.5 leading-snug">
+                    {step.desc}
+                  </p>
+                </div>
+              </div>
             );
           })}
         </div>
+
+        {drag && (
+          <div
+            className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-teal-500 bg-white/95 px-3.5 py-2 shadow-2xl flex items-center gap-2"
+            style={{ left: drag.x, top: drag.y }}
+          >
+            {drag.illustration && <SocialIllustration id={drag.illustration} className="w-10 h-10" />}
+            <span className="text-xs sm:text-sm font-black text-teal-900">{drag.label}</span>
+          </div>
+        )}
       </div>
     );
   }
 
   if (!curRound || !curSlot) return null;
 
-  const handleSelectPart = (choice: string) => {
-    if (isLocked || finished) return;
-    playClick();
-    if (choice === curSlot.correctPart) {
-      onScoreAction(`${curSlot.slotLabel} 장착 완료!`, curSlot.explain, domain);
-      if (slotIdx + 1 < curRound.slots.length) {
-        setSlotIdx((i) => i + 1);
-      } else if (roundIdx + 1 < TRANSPORT_ROUNDS.length) {
-        setRoundIdx((r) => r + 1);
-        setSlotIdx(0);
-      } else {
-        setFinished(true);
-        onComplete('달구지와 증기 기차를 모두 완벽히 수리해 옛날과 근대 교통의 변화를 깨달았어요!');
-      }
-    } else {
-      onMistake(curSlot.hint, domain, true);
-    }
-  };
-
   return (
-    <div className="space-y-4 animate-pop">
-      <div className="rounded-xl border-2 border-amber-300 bg-amber-50/85 p-4 flex flex-col sm:flex-row items-center gap-4">
-        <SocialIllustration id={curRound.illustration} className="w-20 h-20" />
-        <div className="flex-1 text-center sm:text-left">
-          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-            <span className="slant-badge bg-amber-400 px-3 py-0.5 text-[11px] font-black text-amber-950">
+    <div className="space-y-3 animate-pop select-none">
+      <div className="rounded-xl border-2 border-amber-300 bg-amber-50/90 p-3 sm:p-3.5 flex items-center gap-3">
+        <SocialIllustration id={curRound.illustration} className="w-16 h-16 sm:w-20 sm:h-20" />
+        <div className="flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+            <span className="slant-badge bg-amber-400 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-black text-amber-950">
               <span>🛠️ 수리 의뢰 {roundIdx + 1}/2 · {curRound.clientBadge}</span>
             </span>
             <span className="text-xs font-black text-sky-800">{curRound.toolTitle}</span>
@@ -307,53 +472,85 @@ export function ToolRepairGame({
         </div>
       </div>
 
-      {/* 조립 3단계 슬롯 */}
+      {/* 조립 3단계 드롭 슬롯 */}
       <div className="grid grid-cols-3 gap-2">
         {curRound.slots.map((sl, idx) => {
           const isDone = finished || idx < slotIdx;
           const isCurrent = !finished && idx === slotIdx;
+          const isHovered = hoverSlotIdx === idx && Boolean(drag);
           return (
             <div
               key={sl.slotLabel}
-              className={`rounded-xl border-2 p-2.5 text-center ${
+              ref={(el) => {
+                slotRefs.current[idx] = el;
+              }}
+              className={`rounded-xl border-2 p-2.5 text-center min-h-[76px] flex flex-col justify-center transition-all ${
                 isDone
                   ? 'border-emerald-400 bg-emerald-50'
+                  : isHovered
+                  ? 'border-amber-400 bg-amber-100/90 scale-[1.03] shadow-md ring-2 ring-amber-300'
                   : isCurrent
-                  ? 'border-sky-400 bg-sky-50'
+                  ? 'border-dashed border-sky-500 bg-sky-50 ring-2 ring-sky-200'
                   : 'border-dashed border-slate-200 bg-slate-50'
               }`}
             >
-              <div className="text-[11px] font-black text-slate-500">{sl.slotLabel}</div>
+              <div className="text-[10px] sm:text-[11px] font-black text-slate-500">{sl.slotLabel}</div>
               <div className="mt-1 text-xs font-black text-slate-900">
-                {isDone ? `✓ ${sl.correctPart}` : isCurrent ? '부품을 골라 주세요!' : '대기 중'}
+                {isDone
+                  ? `✓ ${sl.correctPart}`
+                  : isHovered
+                  ? '⬇ 여기에 놓기!'
+                  : isCurrent
+                  ? '여기로 드래그!'
+                  : '대기 중'}
               </div>
             </div>
           );
         })}
       </div>
 
+      {dragGuide && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-black text-amber-800 flex items-center gap-1.5 animate-pop">
+          <Hand className="h-4 w-4 shrink-0" />
+          <span>{dragGuide}</span>
+        </div>
+      )}
+
       {!finished && (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           <div className="text-xs font-black text-sky-800">
-            🔧 {curSlot.slotLabel} 부품을 터치해서 끼워 넣으세요:
+            🔧 {curSlot.slotLabel} 부품을 잡아서 위 점선 슬롯으로 끌어다 놓으세요:
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            {shuffledChoices.map((ch) => (
-              <button
-                key={ch}
-                type="button"
-                disabled={isLocked}
-                onClick={() => handleSelectPart(ch)}
-                className={`slant-btn border-2 px-4 py-3.5 rounded-xl font-black text-xs sm:text-sm ${
-                  isLocked
-                    ? 'border-slate-200 bg-slate-100 text-slate-400'
-                    : 'border-sky-300 bg-white hover:border-amber-400 hover:bg-amber-50 text-slate-900 shadow-xs'
-                }`}
-              >
-                <span>⚙️ {ch}</span>
-              </button>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            {shuffledChoices.map((ch) => {
+              const isBeingDragged = drag?.itemKey === ch;
+              return (
+                <div
+                  key={ch}
+                  onPointerDown={(e) => startDrag(e, ch, ch)}
+                  className={`touch-none border-2 px-3 py-3 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-2 transition ${
+                    isLocked
+                      ? 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                      : isBeingDragged
+                      ? 'border-sky-400 bg-sky-50 opacity-45 scale-95'
+                      : 'border-sky-300 bg-white hover:border-amber-400 hover:bg-amber-50 text-slate-900 shadow-xs cursor-grab active:cursor-grabbing'
+                  }`}
+                >
+                  <GripVertical className="h-4 w-4 text-slate-400 shrink-0" />
+                  <span>⚙️ {ch}</span>
+                </div>
+              );
+            })}
           </div>
+        </div>
+      )}
+
+      {drag && (
+        <div
+          className="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-1/2 rounded-xl border-2 border-amber-500 bg-white/95 px-4 py-2.5 shadow-2xl font-black text-xs sm:text-sm text-slate-900 whitespace-nowrap"
+          style={{ left: drag.x, top: drag.y }}
+        >
+          ⚙️ {drag.label}
         </div>
       )}
     </div>

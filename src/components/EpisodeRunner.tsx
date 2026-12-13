@@ -43,6 +43,8 @@ interface EpisodeRunnerProps {
   episode: EpisodeConfig;
   hasNextEpisode: boolean;
   isOverlayOpen?: boolean;
+  externalSceneIdx?: number;
+  onSceneIndexChange?: (idx: number) => void;
   onEpisodeComplete: (result: StageResult) => void;
   onNextEpisode: () => void;
   onGoEnding: () => void;
@@ -60,13 +62,15 @@ export function EpisodeRunner({
   episode,
   hasNextEpisode,
   isOverlayOpen = false,
+  externalSceneIdx,
+  onSceneIndexChange,
   onEpisodeComplete,
   onNextEpisode,
   onGoEnding,
   onGoHome,
   onLiveComboChange,
 }: EpisodeRunnerProps) {
-  const [sceneIdx, setSceneIdx] = useState(0);
+  const [sceneIdx, setSceneIdx] = useState(externalSceneIdx ?? 0);
   const [vnStep, setVnStep] = useState(0);
   const [locationJustChanged, setLocationJustChanged] = useState(false);
 
@@ -94,8 +98,9 @@ export function EpisodeRunner({
 
   const cooldownRef = useRef<number | null>(null);
   const wasCooldownRef = useRef(false);
+  const sceneIdxRef = useRef(sceneIdx);
+  sceneIdxRef.current = sceneIdx;
 
-  // Refs for stable minigame callbacks so arcade intervals never restart on score/heart updates
   const latestRef = useRef({
     score,
     penaltyPoints,
@@ -146,6 +151,22 @@ export function EpisodeRunner({
     setFailedOut(false);
     setCompletedResult(null);
   }, [episode]);
+
+  // Sync with browser history back navigation (popstate)
+  useEffect(() => {
+    if (externalSceneIdx === undefined || externalSceneIdx === sceneIdxRef.current) return;
+    if (externalSceneIdx >= 0 && externalSceneIdx < episode.scenes.length) {
+      setSceneIdx(externalSceneIdx);
+      setVnStep(0);
+      setLocationJustChanged(false);
+      setQuizIdx(0);
+      setMinigameSummary(null);
+      setFeedback(null);
+      setShowCorrectNext(false);
+      setCooldownMs(0);
+      setWrongStreakOnCurrent(0);
+    }
+  }, [externalSceneIdx, episode.scenes.length]);
 
   useEffect(() => {
     onLiveComboChange(combo);
@@ -346,13 +367,21 @@ export function EpisodeRunner({
       setSceneIdx(nextIdx);
       setVnStep(0);
       setLocationJustChanged(false);
+      onSceneIndexChange?.(nextIdx);
 
       if (nextScene?.kind === 'vn' && nextScene.isClearScene) {
         triggerEpisodeCompletion();
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    [episode.scenes, hasNextEpisode, onNextEpisode, onGoEnding, triggerEpisodeCompletion]
+    [
+      episode.scenes,
+      hasNextEpisode,
+      onNextEpisode,
+      onGoEnding,
+      onSceneIndexChange,
+      triggerEpisodeCompletion,
+    ]
   );
 
   const handleRetryEpisode = () => {
@@ -378,6 +407,7 @@ export function EpisodeRunner({
     setShowCorrectNext(false);
     setFailedOut(false);
     setCompletedResult(null);
+    onSceneIndexChange?.(0);
   };
 
   const isLocked = cooldownMs > 0 || showCorrectNext || failedOut;
@@ -425,37 +455,37 @@ export function EpisodeRunner({
   const isClearVn = curScene.kind === 'vn' && Boolean(curScene.isClearScene);
 
   return (
-    <section className="space-y-3.5 sm:space-y-4">
+    <section className="space-y-2.5 sm:space-y-3">
       {/* Chapter Header & Multi-Scene Rhythm Bar */}
-      <div className="cyber-panel px-3.5 py-2.5 sm:px-4 sm:py-3 space-y-2">
+      <div className="cyber-panel px-3 py-2 sm:px-4 sm:py-2.5 space-y-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="slant-badge bg-sky-100 border border-sky-300 px-2 py-0.5 text-[10px] sm:text-[11px] font-black text-sky-800">
+              <span className="slant-badge bg-sky-100 border border-sky-300 px-2 py-0.5 text-[10px] font-black text-sky-800">
                 <span>{episode.code}</span>
               </span>
-              <span className="slant-badge bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] sm:text-[11px] font-black text-amber-800">
+              <span className="slant-badge bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-black text-amber-800">
                 <span>⚙️ {episode.gearName}</span>
               </span>
-              <span className="slant-badge bg-teal-100 border border-teal-300 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-teal-800">
+              <span className="hidden sm:inline-block slant-badge bg-teal-100 border border-teal-300 px-2 py-0.5 text-[10px] font-bold text-teal-800">
                 <span>{episode.pacingTag}</span>
               </span>
             </div>
-            <h1 className="mt-0.5 text-sm sm:text-lg font-black text-slate-900 truncate">
+            <h1 className="mt-0.5 text-sm sm:text-base font-black text-slate-900 truncate">
               {episode.title}
             </h1>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 text-xs font-black">
-            <span className="rounded-lg bg-sky-50 border border-sky-200 px-2.5 py-1 text-sky-800">
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-black">
+            <span className="rounded-lg bg-sky-50 border border-sky-200 px-2 py-1 text-sky-800">
               점수 {score}
             </span>
             {penaltyPoints > 0 && (
-              <span className="rounded-lg bg-rose-100 border border-rose-200 px-2.5 py-1 text-rose-700">
+              <span className="rounded-lg bg-rose-100 border border-rose-200 px-2 py-1 text-rose-700">
                 감점 -{penaltyPoints}
               </span>
             )}
-            <span className="flex items-center gap-1 rounded-lg bg-amber-100 border border-amber-300 px-2.5 py-1 text-amber-900">
+            <span className="flex items-center gap-1 rounded-lg bg-amber-100 border border-amber-300 px-2 py-1 text-amber-900">
               <Flame className="h-3.5 w-3.5 text-amber-600" />
               {combo}
             </span>
@@ -463,7 +493,7 @@ export function EpisodeRunner({
               {Array.from({ length: episode.hearts }).map((_, idx) => (
                 <Heart
                   key={idx}
-                  className={`h-4 w-4 ${
+                  className={`h-3.5 w-3.5 sm:h-4 sm:w-4 ${
                     idx < hearts ? 'fill-rose-500 text-rose-500' : 'fill-slate-200 text-slate-300'
                   }`}
                 />
@@ -472,7 +502,7 @@ export function EpisodeRunner({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           {episode.scenes.map((sc, i) => {
             const active = i === sceneIdx;
             const done = i < sceneIdx;
@@ -482,10 +512,7 @@ export function EpisodeRunner({
               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold'
               : 'bg-slate-100 text-slate-500 border border-slate-200 font-medium';
             return (
-              <span
-                key={sc.id}
-                className={`rounded-md px-2 py-0.5 text-[10px] sm:text-xs ${cls}`}
-              >
+              <span key={sc.id} className={`rounded-md px-2 py-0.5 text-[10px] sm:text-[11px] ${cls}`}>
                 {done ? '✓ ' : ''}
                 {sc.phaseLabel}
               </span>
@@ -511,11 +538,7 @@ export function EpisodeRunner({
               advanceToScene(sceneIdx + 1);
             }
           }}
-          onSkip={
-            isClearVn
-              ? undefined
-              : () => advanceToScene(sceneIdx + 1)
-          }
+          onSkip={isClearVn ? undefined : () => advanceToScene(sceneIdx + 1)}
           nextLabel={
             isClearVn && vnStep >= curScene.lines.length - 1
               ? hasNextEpisode
@@ -571,24 +594,24 @@ export function EpisodeRunner({
       {(curScene.kind === 'minigame' || curScene.kind === 'quiz') && (
         <div
           key={shakeKey}
-          className={`scene-backdrop-wrap p-3.5 sm:p-5 border-2 border-sky-200 bg-white/85 shadow-md space-y-4 ${
+          className={`scene-backdrop-wrap p-3 sm:p-4 border-2 border-sky-200 bg-white/85 shadow-md space-y-2.5 sm:space-y-3 ${
             shakeKey > 0 && cooldownMs > 0 ? 'animate-shake' : ''
           }`}
         >
           <div className="scene-backdrop-bg" style={{ backgroundImage: `url('${bgInfo.img}')` }} />
 
-          <div className="relative z-10 cyber-panel cyber-panel-amber px-3.5 py-3 flex items-center gap-3">
+          <div className="relative z-10 cyber-panel cyber-panel-amber px-3 py-2 flex items-center gap-2.5">
             <img
               src={CHARACTERS.doyun.sprites.base}
               alt="도윤"
-              className="h-14 sm:h-16 w-auto object-contain shrink-0 drop-shadow"
+              className="h-11 sm:h-14 w-auto object-contain shrink-0 drop-shadow"
             />
-            <div>
-              <div className="text-xs font-black text-orange-700">
+            <div className="min-w-0">
+              <div className="text-[11px] sm:text-xs font-black text-orange-700 truncate">
                 📍 {bgInfo.name} ·{' '}
                 {curScene.kind === 'minigame' ? curScene.title : '사건 추리 & 검증'}
               </div>
-              <p className="text-xs sm:text-sm font-bold text-slate-800 mt-0.5">
+              <p className="text-[11px] sm:text-xs font-bold text-slate-800 truncate">
                 {curScene.kind === 'minigame'
                   ? curScene.subtitle
                   : '지금까지 체험한 스토리와 현장 단서를 떠올려 답을 고르세요!'}
@@ -599,16 +622,16 @@ export function EpisodeRunner({
           {cooldownMs > 0 && (
             <div
               role="status"
-              className="relative z-10 rounded-xl border-2 border-rose-300 bg-rose-50 p-3.5 shadow-xs animate-pop"
+              className="relative z-10 rounded-xl border-2 border-rose-300 bg-rose-50 p-2.5 sm:p-3 shadow-xs animate-pop"
             >
-              <div className="flex items-center justify-between gap-2 text-rose-800 font-black text-xs sm:text-sm">
-                <span className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-2 text-rose-800 font-black text-xs">
+                <span className="flex items-center gap-1.5">
                   <Timer className="h-4 w-4 text-rose-600 animate-spin" />
-                  마구 클릭 방지 잠금 중! {(cooldownMs / 1000).toFixed(1)}초 동안 하린의 힌트를 읽어 보세요.
+                  마구 클릭 방지 잠금 중! {(cooldownMs / 1000).toFixed(1)}초 동안 힌트를 확인하세요.
                 </span>
-                <span className="rounded bg-rose-200 px-2 py-0.5 text-[11px]">버튼 잠김</span>
+                <span className="rounded bg-rose-200 px-2 py-0.5 text-[10px]">잠김</span>
               </div>
-              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-rose-200">
+              <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-rose-200">
                 <div
                   className="h-full bg-rose-500 transition-all duration-100"
                   style={{ width: `${Math.round((cooldownMs / COOLDOWN_MS) * 100)}%` }}
@@ -619,7 +642,7 @@ export function EpisodeRunner({
 
           <div className="relative z-10">
             {curScene.kind === 'minigame' && (
-              <div className="cyber-panel p-3.5 sm:p-5 space-y-4">
+              <div className="cyber-panel p-3 sm:p-4 space-y-3">
                 {(curScene.gameType === 'tool_repair' ||
                   curScene.gameType === 'phone_evolution_repair') && (
                   <ToolRepairGame
@@ -705,25 +728,6 @@ export function EpisodeRunner({
                     onComplete={handleMiniComplete}
                   />
                 )}
-
-                {minigameSummary && (
-                  <div className="rounded-xl border-2 border-emerald-400 bg-emerald-50 p-4 flex flex-col sm:flex-row items-center justify-between gap-3 animate-pop">
-                    <div className="flex items-center gap-2 text-emerald-900 font-black text-xs sm:text-sm">
-                      <Sparkles className="h-5 w-5 text-emerald-600 shrink-0" />
-                      <span>{minigameSummary}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playClick();
-                        advanceToScene(sceneIdx + 1);
-                      }}
-                      className="slant-btn bg-emerald-400 px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow-sm shrink-0"
-                    >
-                      <span>다음 이야기 진행 ▶</span>
-                    </button>
-                  </div>
-                )}
               </div>
             )}
 
@@ -739,40 +743,61 @@ export function EpisodeRunner({
             )}
           </div>
 
+          {minigameSummary && (
+            <div className="sticky bottom-2 z-30 rounded-xl border-2 border-emerald-400 bg-emerald-50/98 p-3 sm:p-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 shadow-2xl animate-pop">
+              <div className="flex items-center gap-2 text-emerald-900 font-black text-xs sm:text-sm">
+                <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span>{minigameSummary}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  advanceToScene(sceneIdx + 1);
+                }}
+                className="slant-btn bg-emerald-400 px-5 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-sm shrink-0 w-full sm:w-auto"
+              >
+                <span>다음 이야기 진행 ▶</span>
+              </button>
+            </div>
+          )}
+
           {feedback && (
             <div
-              className={`relative z-10 rounded-xl border-2 p-4 animate-pop ${
+              className={`${
+                showCorrectNext ? 'sticky bottom-2 z-30 shadow-2xl' : 'relative z-10'
+              } rounded-xl border-2 p-3 sm:p-3.5 animate-pop ${
                 feedback.type === 'correct'
-                  ? 'border-emerald-300 bg-emerald-50'
-                  : 'border-amber-300 bg-amber-50'
+                  ? 'border-emerald-400 bg-emerald-50/98'
+                  : 'border-amber-300 bg-amber-50/95'
               }`}
             >
-              <div className="flex items-start gap-3">
-                {feedback.type === 'correct' ? (
-                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
-                ) : (
-                  <Lightbulb className="mt-0.5 h-6 w-6 shrink-0 text-amber-600" />
-                )}
-                <div className="flex-1">
-                  <p
-                    className={`font-black text-sm sm:text-base ${
-                      feedback.type === 'correct' ? 'text-emerald-900' : 'text-rose-800'
-                    }`}
-                  >
-                    {feedback.title}
-                  </p>
-                  <p className="mt-1 text-xs sm:text-sm font-medium text-slate-700 leading-relaxed">
-                    {feedback.detail}
-                  </p>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="flex items-start gap-2.5 flex-1">
+                  {feedback.type === 'correct' ? (
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p
+                      className={`font-black text-xs sm:text-sm ${
+                        feedback.type === 'correct' ? 'text-emerald-900' : 'text-rose-800'
+                      }`}
+                    >
+                      {feedback.title}
+                    </p>
+                    <p className="mt-0.5 text-[11px] sm:text-xs font-medium text-slate-700 leading-snug">
+                      {feedback.detail}
+                    </p>
+                  </div>
                 </div>
-              </div>
 
-              {showCorrectNext && (
-                <div className="mt-3 flex justify-end">
+                {showCorrectNext && (
                   <button
                     type="button"
                     onClick={handleAdvanceQuiz}
-                    className="slant-btn bg-emerald-400 px-5 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-sm"
+                    className="slant-btn bg-emerald-400 px-5 py-2 text-xs sm:text-sm font-black text-slate-950 shadow-sm shrink-0 w-full sm:w-auto"
                   >
                     <span>
                       {curScene.kind === 'quiz' && quizIdx >= curScene.questions.length - 1
@@ -780,8 +805,8 @@ export function EpisodeRunner({
                         : '다음 문제로 ▶'}
                     </span>
                   </button>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           )}
         </div>

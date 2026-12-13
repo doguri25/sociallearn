@@ -69,11 +69,11 @@ export function TutorialScreen({ onComplete, onStartEpisodeOne }: TutorialScreen
         />
 
         <div className="relative z-10 grid gap-5 md:grid-cols-12 items-end">
-          <div className="md:col-span-4 flex flex-col items-center justify-end pt-2">
+          <div className="md:col-span-4 flex flex-col items-center justify-end pt-1">
             <img
               src={done ? harin.sprites.cheer : harin.sprites.base}
               alt="하린"
-              className="h-[225px] sm:h-[285px] md:h-[325px] w-auto object-contain object-bottom drop-shadow-[0_12px_20px_rgba(13,148,136,0.28)] anim-enter vn-idle-breathe"
+              className="h-[160px] sm:h-[250px] md:h-[310px] w-auto object-contain object-bottom drop-shadow-[0_12px_20px_rgba(13,148,136,0.28)] anim-enter vn-idle-breathe"
             />
             <span className="-mt-2 slant-badge bg-teal-600 px-3.5 py-0.5 text-xs font-black text-white shadow-md">
               <span>ANALYST · 하린</span>
@@ -170,28 +170,30 @@ export function TutorialScreen({ onComplete, onStartEpisodeOne }: TutorialScreen
                   </div>
                 )}
 
-                <div className="flex justify-end">
-                  {done ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playClick();
-                        onStartEpisodeOne();
-                      }}
-                      className="slant-btn glow-cyan bg-gradient-to-r from-emerald-400 to-sky-400 px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950"
-                    >
-                      <span>완벽해! 에피소드 1 출동 ▶</span>
-                    </button>
-                  ) : feedback?.type === 'correct' ? (
-                    <button
-                      type="button"
-                      onClick={handleNext}
-                      className="slant-btn bg-teal-500 px-5 py-2 text-xs sm:text-sm font-black text-white"
-                    >
-                      <span>다음 워밍업 질문 ▶</span>
-                    </button>
-                  ) : null}
-                </div>
+                {(done || feedback?.type === 'correct') && (
+                  <div className="sticky bottom-2 z-20 flex justify-end pt-1">
+                    {done ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playClick();
+                          onStartEpisodeOne();
+                        }}
+                        className="slant-btn glow-cyan bg-gradient-to-r from-emerald-400 to-sky-400 px-5 py-2.5 text-xs sm:text-sm font-black text-slate-950 shadow-xl w-full sm:w-auto"
+                      >
+                        <span>완벽해! 에피소드 1 출동 ▶</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={handleNext}
+                        className="slant-btn bg-teal-500 px-5 py-2.5 text-xs sm:text-sm font-black text-white shadow-xl w-full sm:w-auto"
+                      >
+                        <span>다음 워밍업 질문 ▶</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </div>

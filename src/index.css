@@ -20,6 +20,8 @@ body {
   padding: 0;
   width: 100%;
   overflow-x: hidden;
+  overscroll-behavior-x: none;
+  overscroll-behavior-y: contain;
   touch-action: manipulation;
 }
 
@@ -380,7 +382,7 @@ button,
 .scene-backdrop-wrap {
   position: relative;
   border-radius: 12px;
-  overflow: hidden;
+  overflow-x: clip;
 }
 .scene-backdrop-bg {
   position: absolute;
