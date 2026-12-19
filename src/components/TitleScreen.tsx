@@ -144,7 +144,7 @@ export function TitleScreen({
             <Heart className="h-4 w-4 text-rose-500 fill-rose-500 shrink-0 mt-0.5" />
             <div>
               <strong className="text-slate-800 block">하트 소진 재도전</strong>
-              <span className="text-slate-500">하트 2~3개 소진 시 처음부터</span>
+              <span className="text-slate-500">하트 3~4개 소진 시 처음부터</span>
             </div>
           </div>
           <div className="rounded-lg bg-white/90 border border-amber-200 p-2.5 flex items-start gap-2">

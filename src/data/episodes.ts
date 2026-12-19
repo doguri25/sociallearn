@@ -144,7 +144,7 @@ export const EPISODES: EpisodeConfig[] = [
     eraBadge: '조선시대 → 근대 → 오늘날',
     accent: 'cyan',
     mainBg: 'joseon',
-    hearts: 3,
+    hearts: 4,
     badgeTitle: '제1톱니 · 교통 수리 파일럿',
     scenes: [
       {
@@ -391,7 +391,7 @@ export const EPISODES: EpisodeConfig[] = [
     eraBadge: '오늘날 종합 교통 허브',
     accent: 'amber',
     mainBg: 'modern_hub',
-    hearts: 2,
+    hearts: 3,
     badgeTitle: '제2톱니 · 항구·도시 관제사',
     scenes: [
       {
@@ -642,7 +642,7 @@ export const EPISODES: EpisodeConfig[] = [
     eraBadge: '미래 친환경 하늘도시',
     accent: 'emerald',
     mainBg: 'future_city',
-    hearts: 3,
+    hearts: 4,
     badgeTitle: '제3톱니 · 미래 안전 탐정',
     scenes: [
       {
@@ -678,7 +678,7 @@ export const EPISODES: EpisodeConfig[] = [
               { id: 'harin', pos: 'left', pose: 'think' },
               { id: 'doyun', pos: 'right', pose: 'base' },
             ],
-            text: '교통이 아무리 편리해져도 보행자가 스마트폰·이어폰을 쓰거나 신호를 어기면 큰 사고가 나요. 우리가 직접 3단계 안전 횡단 시범을 보여 주자!',
+            text: '교통이 아무리 편리해져도 보행자가 스마트폰·이어폰을 쓰거나 신호를 어기면 큰 사고가 나요. 우리가 직접 안전 횡단 시범을 보여 주자!',
           },
         ],
       },
@@ -689,7 +689,7 @@ export const EPISODES: EpisodeConfig[] = [
         bg: 'future_city',
         gameType: 'crosswalk_timing',
         configId: 'ep3_crosswalk',
-        title: '안전 수칙 실천: 횡단보도 건너기 (3단계)',
+        title: '안전 수칙 실천: 횡단보도 건너기 (2단계)',
         subtitle: '스마트폰 끄기 · 이어폰 빼기 버튼을 먼저 누른 뒤, 초록불일 때 건너기 버튼을 터치하세요!',
         domain: 'safety',
       },
@@ -723,7 +723,7 @@ export const EPISODES: EpisodeConfig[] = [
         gameType: 'uam_sky_arcade',
         configId: 'ep3_uam_sky',
         title: '도심 항공 교통(UAM) 친환경 비행 시운전',
-        subtitle: '고도 레인을 터치해 매연 구름(💨)을 피하고 친환경 에너지(🌿) 6개를 모으세요!',
+        subtitle: '고도 레인을 터치해 매연 구름(💨)을 피하고 친환경 에너지(🌿) 4개를 모으세요!',
         domain: 'transport',
       },
       {
@@ -885,7 +885,7 @@ export const EPISODES: EpisodeConfig[] = [
     eraBadge: '조선 봉수대 → 오늘날 스마트 교실',
     accent: 'violet',
     mainBg: 'joseon',
-    hearts: 2,
+    hearts: 3,
     badgeTitle: '제4톱니 · 통신 복구 대원',
     scenes: [
       {
@@ -1127,7 +1127,7 @@ export const EPISODES: EpisodeConfig[] = [
     eraBadge: '스마트 교실 → 특파원 본부',
     accent: 'rose',
     mainBg: 'smart_school',
-    hearts: 3,
+    hearts: 4,
     badgeTitle: '최종장 · 황금 시간 나침반 마스터',
     scenes: [
       {

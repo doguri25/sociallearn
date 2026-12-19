@@ -12,7 +12,6 @@ export function BongsuSignalSimGame({
   onMistake,
   onComplete,
 }: MiniGameProps) {
-  // round 0: day smoke (3 burners), round 1: night fire (1 burner), round 2: storm -> choose pabal -> pabal run
   const [round, setRound] = useState<0 | 1 | 2>(0);
   const [litBurners, setLitBurners] = useState<boolean[]>([false, false, false, false, false]);
   const [pabalStarted, setPabalStarted] = useState(false);
@@ -22,10 +21,19 @@ export function BongsuSignalSimGame({
   const [done, setDone] = useState(false);
 
   const jumpingRef = useRef(false);
+  const puddleRef = useRef(110);
   const hitCooldownRef = useRef(0);
+  const lastFrameRef = useRef<number | null>(null);
+  const jumpTimerRef = useRef<number | null>(null);
   jumpingRef.current = jumping;
 
   const litCount = litBurners.filter(Boolean).length;
+
+  useEffect(() => {
+    return () => {
+      if (jumpTimerRef.current) window.clearTimeout(jumpTimerRef.current);
+    };
+  }, []);
 
   const toggleBurner = (idx: number) => {
     if (isLocked || round === 2) return;
@@ -77,35 +85,54 @@ export function BongsuSignalSimGame({
         return;
       }
       onScoreAction('파발마 긴급 전환 성공!', '날씨에 흔들리지 않도록 파발꾼이 직접 문서를 들고 출발합니다!', domain);
+      puddleRef.current = 110;
+      setPuddleX(110);
       setPabalStarted(true);
     }
   };
 
-  // Pabal puddle scrolling animation
+  // Smooth 60fps puddle scrolling (24%/sec, forgiving hitbox)
   useEffect(() => {
-    if (!pabalStarted || done || isPaused) return;
-    const timer = window.setInterval(() => {
-      setPuddleX((prev) => {
-        const next = prev - 3.6;
-        if (next >= 12 && next <= 24 && !jumpingRef.current) {
-          const now = Date.now();
-          if (now > hitCooldownRef.current) {
-            hitCooldownRef.current = now + 1200;
-            onMistake('물웅덩이에 빠졌어요! 웅덩이가 오면 "⬆️ 점프" 버튼을 누르세요!', domain, false);
-          }
+    if (!pabalStarted || done || isPaused) {
+      lastFrameRef.current = null;
+      return;
+    }
+    let rafId = 0;
+
+    const tick = (nowMs: number) => {
+      if (lastFrameRef.current === null) {
+        lastFrameRef.current = nowMs;
+      }
+      const dt = Math.min((nowMs - lastFrameRef.current) / 1000, 0.05);
+      lastFrameRef.current = nowMs;
+
+      let next = puddleRef.current - 24 * dt;
+      if (next >= 14 && next <= 22 && !jumpingRef.current) {
+        const wallNow = Date.now();
+        if (wallNow > hitCooldownRef.current) {
+          hitCooldownRef.current = wallNow + 2000;
+          onMistake('물웅덩이에 살짝 빠졌어요! 웅덩이가 다가오면 "⬆️ 점프"를 누르세요!', domain, false);
         }
-        if (next < -15) return 110;
-        return next;
-      });
-    }, 60);
-    return () => window.clearInterval(timer);
+      }
+      if (next < -15) next = 110;
+      puddleRef.current = next;
+      setPuddleX(next);
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      lastFrameRef.current = null;
+    };
   }, [pabalStarted, done, isPaused, domain, onMistake]);
 
   const handlePabalDash = () => {
     if (done || !pabalStarted) return;
     playClick();
     setPabalProgress((prev) => {
-      const next = Math.min(100, prev + 10);
+      const next = Math.min(100, prev + 15);
       if (next >= 100) {
         setDone(true);
         onScoreAction('한양 역참 도착!', '폭우 속에서도 파발마가 무사히 긴급 문서를 전했어요!', domain);
@@ -119,17 +146,18 @@ export function BongsuSignalSimGame({
     if (done || !pabalStarted || jumping) return;
     playClick();
     setJumping(true);
-    window.setTimeout(() => setJumping(false), 620);
+    if (jumpTimerRef.current) window.clearTimeout(jumpTimerRef.current);
+    jumpTimerRef.current = window.setTimeout(() => setJumping(false), 950);
   };
 
   if (pabalStarted) {
     return (
-      <div className="space-y-4 animate-pop">
-        <div className="rounded-xl border-2 border-amber-300 bg-amber-50/90 p-3.5 flex items-center justify-between gap-2">
+      <div className="space-y-3 animate-pop">
+        <div className="rounded-xl border-2 border-amber-300 bg-amber-50/90 p-3 flex items-center justify-between gap-2">
           <div>
             <div className="text-xs font-black text-amber-800">🐎 파발마 긴급 질주!</div>
             <p className="text-xs sm:text-sm font-bold text-slate-800">
-              <strong>이랴! 달리기</strong>를 연타해 전진하고, 물웅덩이(🌊) 앞에서는 <strong>점프</strong>를 누르세요!
+              <strong>이랴! 달리기</strong>로 전진하고, 물웅덩이(🌊) 앞에서는 <strong>점프</strong>를 누르세요!
             </p>
           </div>
           <span className="rounded-full bg-white border border-amber-300 px-3 py-1 text-xs font-black text-amber-800">
@@ -152,7 +180,7 @@ export function BongsuSignalSimGame({
           <div className="absolute inset-x-0 bottom-0 h-10 bg-amber-900/45 border-t-2 border-amber-700/40" />
 
           <div
-            className={`absolute left-[12%] z-20 transition-all duration-150 ${
+            className={`absolute left-[12%] z-20 transition-all duration-200 ${
               jumping ? 'bottom-16 scale-105' : 'bottom-4'
             }`}
           >
@@ -161,7 +189,7 @@ export function BongsuSignalSimGame({
 
           <div
             className="absolute bottom-3 z-10 text-3xl sm:text-4xl pointer-events-none -translate-x-1/2"
-            style={{ left: `${puddleX}%` }}
+            style={{ left: `${puddleX}%`, willChange: 'left' }}
           >
             🌊
           </div>
@@ -172,15 +200,15 @@ export function BongsuSignalSimGame({
             type="button"
             disabled={done}
             onClick={handlePabalDash}
-            className="slant-btn bg-gradient-to-r from-amber-400 to-orange-400 py-4 text-sm sm:text-base font-black text-slate-950 shadow-md"
+            className="slant-btn bg-gradient-to-r from-amber-400 to-orange-400 py-3.5 text-sm sm:text-base font-black text-slate-950 shadow-md"
           >
-            <span>🐎 이랴! 달리기 (+10%)</span>
+            <span>🐎 이랴! 달리기 (+15%)</span>
           </button>
           <button
             type="button"
             disabled={done}
             onClick={handlePabalJump}
-            className="slant-btn bg-sky-400 py-4 text-sm sm:text-base font-black text-slate-950 shadow-md"
+            className="slant-btn bg-sky-400 py-3.5 text-sm sm:text-base font-black text-slate-950 shadow-md"
           >
             <span>⬆️ 물웅덩이 점프!</span>
           </button>
@@ -190,9 +218,9 @@ export function BongsuSignalSimGame({
   }
 
   return (
-    <div className="space-y-4 animate-pop">
+    <div className="space-y-3 animate-pop">
       <div
-        className={`rounded-xl border-2 p-4 ${
+        className={`rounded-xl border-2 p-3 sm:p-3.5 ${
           round === 0
             ? 'border-amber-300 bg-amber-50/85'
             : round === 1
@@ -229,7 +257,6 @@ export function BongsuSignalSimGame({
         </p>
       </div>
 
-      {/* 5 Clickable Bongsu Burners on Nano Banana Hilltop Scene */}
       <div
         className="relative rounded-2xl border-2 border-slate-300 bg-cover bg-center p-3.5 sm:p-4 overflow-hidden shadow-sm"
         style={{ backgroundImage: "url('./assets/img/scenes/sim-bongsu-hill.webp')" }}
@@ -250,12 +277,12 @@ export function BongsuSignalSimGame({
               type="button"
               disabled={isLocked || round === 2}
               onClick={() => toggleBurner(idx)}
-              className={`h-20 sm:h-24 rounded-xl border-2 flex flex-col items-center justify-center transition backdrop-blur-[1px] ${
+              className={`h-20 sm:h-24 rounded-xl border-2 flex flex-col items-center justify-center transition ${
                 round === 2
                   ? 'border-slate-300/70 bg-slate-200/70 opacity-75 cursor-not-allowed'
                   : lit
                   ? 'border-orange-500 bg-orange-100/95 shadow-lg scale-105 cursor-pointer'
-                  : 'border-white/80 bg-white/80 hover:border-amber-400 cursor-pointer'
+                  : 'border-white/80 bg-white/85 hover:border-amber-400 cursor-pointer'
               }`}
             >
               <span className="text-2xl sm:text-3xl">
@@ -269,13 +296,12 @@ export function BongsuSignalSimGame({
         </div>
       </div>
 
-      {/* Transmit Action Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <button
           type="button"
           disabled={isLocked}
           onClick={() => handleSendSignal('smoke')}
-          className="slant-btn border-2 border-amber-300 bg-amber-50 py-3 text-xs sm:text-sm font-black text-amber-900"
+          className="slant-btn border-2 border-amber-300 bg-amber-50 py-2.5 text-xs sm:text-sm font-black text-amber-900"
         >
           <span>☁️ 낮: 연기 피우기</span>
         </button>
@@ -283,7 +309,7 @@ export function BongsuSignalSimGame({
           type="button"
           disabled={isLocked}
           onClick={() => handleSendSignal('fire')}
-          className="slant-btn border-2 border-indigo-300 bg-indigo-50 py-3 text-xs sm:text-sm font-black text-indigo-900"
+          className="slant-btn border-2 border-indigo-300 bg-indigo-50 py-2.5 text-xs sm:text-sm font-black text-indigo-900"
         >
           <span className="inline-flex items-center gap-1">
             <Flame className="h-4 w-4" /> 밤: 횃불 비추기
@@ -293,7 +319,7 @@ export function BongsuSignalSimGame({
           type="button"
           disabled={isLocked}
           onClick={() => handleSendSignal('pabal')}
-          className="slant-btn border-2 border-teal-400 bg-teal-50 py-3 text-xs sm:text-sm font-black text-teal-900"
+          className="slant-btn border-2 border-teal-400 bg-teal-50 py-2.5 text-xs sm:text-sm font-black text-teal-900"
         >
           <span>🐎 파발마 출동 전환!</span>
         </button>

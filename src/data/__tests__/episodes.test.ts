@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { BACKGROUNDS, CHARACTERS, EPISODES, TUTORIAL_QUESTIONS } from '../episodes';
 
 describe('episodes visual-novel scenes and content integrity', () => {
-  it('defines 5 sequential chapters with varied pacing and 2-3 hearts', () => {
+  it('defines 5 sequential chapters with varied pacing and 3-4 hearts', () => {
     expect(EPISODES).toHaveLength(5);
     const pacingTags = new Set(EPISODES.map((ep) => ep.pacingTag));
     expect(pacingTags.size).toBe(5);
 
     EPISODES.forEach((ep, idx) => {
       expect(ep.number).toBe(idx + 1);
-      expect(ep.hearts).toBeGreaterThanOrEqual(2);
-      expect(ep.hearts).toBeLessThanOrEqual(3);
+      expect(ep.hearts).toBeGreaterThanOrEqual(3);
+      expect(ep.hearts).toBeLessThanOrEqual(4);
 
       const kinds = ep.scenes.map((sc) => sc.kind);
       expect(kinds).toContain('vn');

@@ -92,11 +92,12 @@ export function EpisodeRunner({
   const [cooldownMs, setCooldownMs] = useState(0);
   const [feedback, setFeedback] = useState<FeedbackState | null>(null);
   const [showCorrectNext, setShowCorrectNext] = useState(false);
-  const [shakeKey, setShakeKey] = useState(0);
+  const [isShaking, setIsShaking] = useState(false);
   const [failedOut, setFailedOut] = useState(false);
   const [completedResult, setCompletedResult] = useState<StageResult | null>(null);
 
   const cooldownRef = useRef<number | null>(null);
+  const shakeTimerRef = useRef<number | null>(null);
   const wasCooldownRef = useRef(false);
   const sceneIdxRef = useRef(sceneIdx);
   sceneIdxRef.current = sceneIdx;
@@ -171,6 +172,13 @@ export function EpisodeRunner({
   useEffect(() => {
     onLiveComboChange(combo);
   }, [combo, onLiveComboChange]);
+
+  useEffect(() => {
+    return () => {
+      if (cooldownRef.current) window.clearInterval(cooldownRef.current);
+      if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (cooldownMs <= 0) return;
@@ -255,7 +263,7 @@ export function EpisodeRunner({
     if (s.failedOut) return;
 
     const nextStreak = useCooldown ? s.wrongStreakOnCurrent + 1 : 1;
-    const penalty = calculateWrongPenalty(nextStreak);
+    const penalty = useCooldown ? calculateWrongPenalty(nextStreak) : 40;
     const nextScore = Math.max(0, s.score - penalty);
     const nextPenalty = s.penaltyPoints + penalty;
     const nextWrong = s.wrongCount + 1;
@@ -281,7 +289,12 @@ export function EpisodeRunner({
     setWrongCount(nextWrong);
     setHearts(nextHearts);
     setDomainStats(nextDomainStats);
-    setShakeKey((k) => k + 1);
+    setIsShaking(false);
+    if (shakeTimerRef.current) window.clearTimeout(shakeTimerRef.current);
+    window.requestAnimationFrame(() => {
+      setIsShaking(true);
+      shakeTimerRef.current = window.setTimeout(() => setIsShaking(false), 430);
+    });
 
     if (nextHearts === 0) {
       setCooldownMs(0);
@@ -593,9 +606,8 @@ export function EpisodeRunner({
       {/* SCENE KIND 3 & 4: INTERACTIVE MINIGAME OR QUIZ */}
       {(curScene.kind === 'minigame' || curScene.kind === 'quiz') && (
         <div
-          key={shakeKey}
           className={`scene-backdrop-wrap p-3 sm:p-4 border-2 border-sky-200 bg-white/85 shadow-md space-y-2.5 sm:space-y-3 ${
-            shakeKey > 0 && cooldownMs > 0 ? 'animate-shake' : ''
+            isShaking ? 'animate-shake' : ''
           }`}
         >
           <div className="scene-backdrop-bg" style={{ backgroundImage: `url('${bgInfo.img}')` }} />

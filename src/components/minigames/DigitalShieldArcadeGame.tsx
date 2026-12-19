@@ -72,6 +72,8 @@ const CARDS: ShieldCard[] = [
   },
 ];
 
+const CARD_TIME_MS = 16000;
+
 export function DigitalShieldArcadeGame({
   domain,
   isPaused,
@@ -80,26 +82,31 @@ export function DigitalShieldArcadeGame({
   onComplete,
 }: MiniGameProps) {
   const [idx, setIdx] = useState(0);
-  const [timeLeftMs, setTimeLeftMs] = useState(10000);
+  const [timeLeftMs, setTimeLeftMs] = useState(CARD_TIME_MS);
   const [done, setDone] = useState(false);
 
-  const timeRef = useRef(10000);
+  const timeRef = useRef(CARD_TIME_MS);
   const cur = CARDS[idx];
 
   useEffect(() => {
-    timeRef.current = 10000;
-    setTimeLeftMs(10000);
+    timeRef.current = CARD_TIME_MS;
+    setTimeLeftMs(CARD_TIME_MS);
   }, [idx]);
 
   useEffect(() => {
     if (done || isPaused) return;
-    const t = window.setInterval(() => {
-      timeRef.current = Math.max(0, timeRef.current - 100);
+    let lastMs = performance.now();
+    let rafId = 0;
+
+    const tick = (nowMs: number) => {
+      const dtMs = Math.min(nowMs - lastMs, 50);
+      lastMs = nowMs;
+      timeRef.current = Math.max(0, timeRef.current - dtMs);
       setTimeLeftMs(timeRef.current);
 
       if (timeRef.current <= 0) {
         onMistake(
-          `시간 초과! "${cur?.text ?? ''}" 상황은 시간 안에 초록 방패 또는 빨간 차단을 눌러 주세요.`,
+          `시간 초과! "${cur?.text ?? ''}" 상황은 천천히 읽고 초록 방패 또는 빨간 차단을 눌러 주세요.`,
           domain,
           false
         );
@@ -109,9 +116,14 @@ export function DigitalShieldArcadeGame({
           setDone(true);
           onComplete('6가지 디지털 시민 방패 방어전을 모두 통과했습니다!');
         }
+        return;
       }
-    }, 100);
-    return () => window.clearInterval(t);
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
   }, [idx, done, isPaused, cur, domain, onMistake, onComplete]);
 
   if (!cur) return null;
@@ -142,8 +154,8 @@ export function DigitalShieldArcadeGame({
         </div>
         <div className="w-full h-2 rounded-full bg-rose-200 overflow-hidden mt-1">
           <div
-            className="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-100"
-            style={{ width: `${Math.round((timeLeftMs / 10000) * 100)}%` }}
+            className="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500"
+            style={{ width: `${Math.round((timeLeftMs / CARD_TIME_MS) * 100)}%` }}
           />
         </div>
       </div>
